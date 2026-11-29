@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZENO VPN — Admin Console</title>
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <!-- ADMIN LOGIN -->
+  <main id="admin-login-view" class="container narrow">
+    <div class="glass-card">
+      <div class="brand-row">
+        <div class="logo">Z</div>
+        <div>
+          <h1>ZENO Admin</h1>
+          <p class="muted">Authorized Personnel Only</p>
+        </div>
+      </div>
+      <form id="admin-login-form">
+        <div class="field">
+          <label for="adm-user">Admin Username</label>
+          <input id="adm-user" type="text" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="adm-pass">Password</label>
+          <input id="adm-pass" type="password" autocomplete="current-password" required />
+        </div>
+        <p id="adm-login-err" class="alert error hidden"></p>
+        <button type="submit" class="btn-primary">Sign In to Console</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ADMIN CONSOLE -->
+  <main id="admin-console-view" class="container hidden">
+    <header class="topbar glass-card">
+      <div class="brand-row">
+        <div class="logo sm">Z</div>
+        <div>
+          <strong>ZENO VPN Admin</strong>
+          <span id="adm-who" class="muted block">admin</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="refresh-all-btn" class="btn-ghost">Refresh</button>
+        <button id="adm-logout-btn" class="btn-danger-sm">Logout</button>
+      </div>
+    </header>
+
+    <!-- METRICS -->
+    <section class="stats-grid">
+      <div class="glass-card stat">
+        <span class="muted">Total Users</span>
+        <strong id="st-total-users">0</strong>
+      </div>
+      <div class="glass-card stat">
+        <span class="muted">Active Users</span>
+        <strong id="st-active-users">0</strong>
+      </div>
+      <div class="glass-card stat">
+        <span class="muted">Active Subs</span>
+        <strong id="st-active-subs">0</strong>
+      </div>
+      <div class="glass-card stat">
+        <span class="muted">Expired Subs</span>
+        <strong id="st-expired-subs">0</strong>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="panel-users">Users &amp; Subscriptions</button>
+      <button class="tab-btn" data-tab="panel-create">+ Create User</button>
+      <button class="tab-btn" data-tab="panel-api">API Management</button>
+      <button class="tab-btn" data-tab="panel-logs">Audit Logs</button>
+    </nav>
+
+    <!-- TAB 1: USERS & SUBSCRIPTIONS -->
+    <section id="panel-users" class="panel">
+      <div class="glass-card">
+        <div class="toolbar">
+          <input id="user-search" type="text" placeholder="Search username, email, or ID..." />
+        </div>
+        <div id="users-list" class="user-cards"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CREATE USER -->
+    <section id="panel-create" class="panel hidden">
+      <div class="glass-card">
+        <h2>Create New User &amp; Subscription</h2>
+        <form id="create-user-form">
+          <div class="grid-2">
+            <div class="field">
+              <label for="cu-username">Username *</label>
+              <input id="cu-username" type="text" minlength="3" required />
+            </div>
+            <div class="field">
+              <label for="cu-password">Password * (min 6 chars)</label>
+              <input id="cu-password" type="password" minlength="6" required />
+            </div>
+            <div class="field">
+              <label for="cu-email">Email (optional)</label>
+              <input id="cu-email" type="email" />
+            </div>
+            <div class="field">
+              <label for="cu-role">Role</label>
+              <select id="cu-role">
+                <option value="user">Standard User</option>
+                <option value="admin">Administrator</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cu-plan">Plan Name</label>
+              <input id="cu-plan" type="text" value="ZENO Pro 30D" />
+            </div>
+            <div class="field">
+              <label for="cu-days">Validity (Days)</label>
+              <input id="cu-days" type="number" min="1" value="30" />
+            </div>
+            <div class="field">
+              <label for="cu-limit">Traffic Limit (GB)</label>
+              <input id="cu-limit" type="number" min="1" value="100" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="cu-nodes">Initial Nodes (VLESS / VMess / Trojan / SS / Base64 — optional)</label>
+            <textarea id="cu-nodes" rows="3" placeholder="vless://..."></textarea>
+          </div>
+          <p id="cu-msg" class="alert hidden"></p>
+          <button type="submit" class="btn-primary">Create Account &amp; Generate Subscription</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: API MANAGEMENT -->
+    <section id="panel-api" class="panel hidden">
+      <div class="glass-card">
+        <h2>API Endpoints &amp; Security Status</h2>
+        <p class="muted">Live endpoint health and authentication configuration.</p>
+        <div class="api-box">
+          <div><strong>Base API URL:</strong> <code id="api-url-display"></code></div>
+          <div><strong>Health Endpoint:</strong> <span id="api-health-status" class="badge ok">Checking...</span></div>
+          <div><strong>Auth Scheme:</strong> Bearer JWT + Role-Based Access Control (RBAC)</div>
+          <div><strong>Rate Limiting:</strong> 20 login req / 15m, 300 API req / 15m</div>
+        </div>
+        <h3>Core Endpoints</h3>
+        <ul class="endpoint-list">
+          <li><code>POST /api/auth/login</code> — Authenticate user or admin</li>
+          <li><code>GET /api/subscription/me</code> — Retrieve active subscription &amp; nodes</li>
+          <li><code>POST /api/subscription/import</code> — Import URL or Base64/URI nodes</li>
+          <li><code>GET /api/subscription/feed/:token</code> — Public Base64 V2Ray/Sing-box feed</li>
+          <li><code>GET /api/admin/users</code> — List &amp; search all users</li>
+          <li><code>POST /api/admin/subscriptions/:userId</code> — Manage expiry, status &amp; nodes</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 4: AUDIT LOGS -->
+    <section id="panel-logs" class="panel hidden">
+      <div class="glass-card">
+        <h2>Security &amp; Admin Audit Logs</h2>
+        <div id="audit-list" class="audit-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SUBSCRIPTION & USER EDIT MODAL -->
+  <div id="edit-modal" class="modal hidden">
+    <div class="glass-card modal-box">
+      <div class="modal-head">
+        <h3 id="modal-title">Manage User</h3>
+        <button id="close-modal-btn" class="btn-ghost">✕</button>
+      </div>
+
+      <form id="modal-user-form">
+        <input type="hidden" id="edit-user-id" />
+        <div class="grid-2">
+          <div class="field">
+            <label for="edit-status">Account Status</label>
+            <select id="edit-status">
+              <option value="active">Active</option>
+              <option value="disabled">Disabled</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="edit-role">Role</label>
+            <select id="edit-role">
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="edit-new-pass">Reset Password (leave blank to keep current)</label>
+          <input id="edit-new-pass" type="password" minlength="6" placeholder="New password..." />
+        </div>
+        <button type="submit" class="btn-secondary">Save Account Settings</button>
+      </form>
+
+      <hr class="sep" />
+
+      <form id="modal-sub-form">
+        <h4>Subscription Management</h4>
+        <div class="grid-2">
+          <div class="field">
+            <label for="sub-plan-name">Plan Name</label>
+            <input id="sub-plan-name" type="text" />
+          </div>
+          <div class="field">
+            <label for="sub-state">Subscription Status</label>
+            <select id="sub-state">
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+              <option value="expired">Expired</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sub-extend-days">Extend Validity (+Days)</label>
+            <input id="sub-extend-days" type="number" min="1" placeholder="e.g. 30" />
+          </div>
+          <div class="field">
+            <label for="sub-exact-date">Or Set Exact Expiry Date</label>
+            <input id="sub-exact-date" type="datetime-local" />
+          </div>
+          <div class="field">
+            <label for="sub-limit">Data Limit (GB)</label>
+            <input id="sub-limit" type="number" min="1" />
+          </div>
+          <div class="field checkbox-wrap">
+            <label><input type="checkbox" id="sub-regen-token" /> Regenerate Feed Token</label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="sub-import-nodes">Import / Replace Nodes (URIs or Base64)</label>
+          <textarea id="sub-import-nodes" rows="3" placeholder="Leave blank to keep existing nodes"></textarea>
+        </div>
+        <p id="modal-feedback" class="alert hidden"></p>
+        <button type="submit" class="btn-primary">Update Subscription</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/admin.js"></script>
+</body>
+</html>

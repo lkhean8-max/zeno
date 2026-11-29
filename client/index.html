@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ZENO VPN</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- AUTH SCREEN -->
+  <main id="auth-view" class="app-shell">
+    <header class="brand-header">
+      <div class="brand-logo">Z</div>
+      <div>
+        <h1>ZENO VPN</h1>
+        <p class="subtitle">Quantum Liquid Tunnel Control</p>
+      </div>
+    </header>
+
+    <section class="glass-card auth-card">
+      <h2>Sign In</h2>
+      <p class="muted">Enter your ZENO VPN credentials provided by your administrator.</p>
+
+      <form id="login-form">
+        <div class="field">
+          <label for="login-username">Username</label>
+          <input id="login-username" type="text" placeholder="e.g. fujizeno" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" placeholder="••••••••" autocomplete="current-password" required />
+        </div>
+        <div class="field">
+          <label for="api-base-input">API Server URL</label>
+          <input id="api-base-input" type="url" placeholder="http://127.0.0.1:3000" />
+        </div>
+        <p id="login-error" class="error-banner hidden"></p>
+        <button type="submit" id="login-btn" class="btn-primary">Connect to Account</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- MAIN APP VIEW -->
+  <main id="main-view" class="app-shell hidden">
+    <header class="top-bar glass-pill">
+      <div class="top-brand">
+        <span class="mini-logo">Z</span>
+        <span class="brand-name">ZENO VPN</span>
+      </div>
+      <div class="account-pill">
+        <span id="header-username">User</span>
+        <span id="header-status-dot" class="status-dot active"></span>
+      </div>
+    </header>
+
+    <!-- TAB 1: HOME DASHBOARD -->
+    <section id="tab-home" class="tab-panel active">
+      <div class="glass-card power-card">
+        <div class="status-row">
+          <span id="conn-badge" class="badge disconnected">DISCONNECTED</span>
+          <span id="conn-timer" class="timer">00:00:00</span>
+        </div>
+
+        <div class="power-ring-wrap">
+          <button id="power-btn" class="power-btn" aria-label="Toggle VPN Connection">
+            <svg viewBox="0 0 24 24" class="power-icon">
+              <path d="M12 2v10M18.36 6.64a9 9 0 1 1-12.73 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <span id="power-label">TAP TO CONNECT</span>
+          </button>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="tele-box">
+            <span class="tele-label">DOWNLOAD</span>
+            <span id="stat-down" class="tele-val">0.0 KB/s</span>
+          </div>
+          <div class="tele-box">
+            <span class="tele-label">UPLOAD</span>
+            <span id="stat-up" class="tele-val">0.0 KB/s</span>
+          </div>
+          <div class="tele-box">
+            <span class="tele-label">LATENCY</span>
+            <span id="stat-ping" class="tele-val">-- ms</span>
+          </div>
+        </div>
+
+        <p class="engine-notice">
+          Control Plane Mode: Manages subscription routing &amp; node selection. Pair with native Android VpnService core for packet tunneling.
+        </p>
+      </div>
+
+      <!-- ACTIVE NODE SELECTOR -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h3>Active Server Node</h3>
+          <button id="refresh-sub-btn" class="btn-ghost-sm">Sync</button>
+        </div>
+        <select id="node-select" class="glass-select">
+          <option value="">No nodes available — import subscription</option>
+        </select>
+      </div>
+
+      <!-- SUBSCRIPTION SUMMARY CARD -->
+      <div class="glass-card">
+        <div class="card-head">
+          <h3>Subscription Overview</h3>
+          <span id="sub-status-badge" class="badge neutral">CHECKING</span>
+        </div>
+        <div class="info-list">
+          <div class="info-row">
+            <span>Plan</span>
+            <strong id="sub-plan">—</strong>
+          </div>
+          <div class="info-row">
+            <span>Account Status</span>
+            <strong id="acc-status">—</strong>
+          </div>
+          <div class="info-row">
+            <span>Expires On</span>
+            <strong id="sub-expiry">—</strong>
+          </div>
+          <div class="info-row">
+            <span>Days Remaining</span>
+            <strong id="sub-days">—</strong>
+          </div>
+          <div class="info-row">
+            <span>Traffic Quota</span>
+            <strong id="sub-quota">—</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SUBSCRIPTION & IMPORT -->
+    <section id="tab-sub" class="tab-panel hidden">
+      <div class="glass-card">
+        <h3>Your Subscription Address</h3>
+        <p class="muted">Copy this personal feed URL into any compatible V2Ray / Sing-box client.</p>
+        <div class="copy-box">
+          <input id="sub-address-input" type="text" readonly placeholder="No subscription URL assigned" />
+          <button id="copy-sub-btn" class="btn-primary-sm">Copy</button>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <h3>Import Subscription</h3>
+        <p class="muted">Import via remote subscription URL or paste Base64 / VLESS / VMess / Trojan / SS links.</p>
+
+        <div class="field">
+          <label for="import-url-input">Subscription URL (HTTP/HTTPS)</label>
+          <input id="import-url-input" type="url" placeholder="https://example.com/sub/token" />
+        </div>
+
+        <div class="divider"><span>OR RAW / BASE64 NODES</span></div>
+
+        <div class="field">
+          <label for="import-raw-input">Paste Node URIs or Base64</label>
+          <textarea id="import-raw-input" rows="4" placeholder="vless://...&#10;trojan://..."></textarea>
+        </div>
+
+        <p id="import-feedback" class="feedback-msg hidden"></p>
+        <button id="import-submit-btn" class="btn-primary">Import &amp; Sync Nodes</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: SETTINGS -->
+    <section id="tab-settings" class="tab-panel hidden">
+      <div class="glass-card">
+        <h3>Routing &amp; Client Preferences</h3>
+        <div class="field">
+          <label for="routing-mode">Routing Mode</label>
+          <select id="routing-mode" class="glass-select">
+            <option value="rule">Rule-Based (Bypass LAN &amp; Local)</option>
+            <option value="global">Global Proxy (Tunnel All Traffic)</option>
+          </select>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <strong>Auto-Sync Subscription on Launch</strong>
+            <p class="muted">Fetch latest nodes and expiry status automatically</p>
+          </div>
+          <input type="checkbox" id="opt-autosync" checked />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <strong>DNS Leak Protection</strong>
+            <p class="muted">Route DNS queries through encrypted DoH resolver</p>
+          </div>
+          <input type="checkbox" id="opt-dns" checked />
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <h3>Change Password</h3>
+        <form id="change-pass-form">
+          <div class="field">
+            <label for="cur-pass">Current Password</label>
+            <input id="cur-pass" type="password" required />
+          </div>
+          <div class="field">
+            <label for="new-pass">New Password (min 6 chars)</label>
+            <input id="new-pass" type="password" minlength="6" required />
+          </div>
+          <p id="pass-feedback" class="feedback-msg hidden"></p>
+          <button type="submit" class="btn-secondary">Update Password</button>
+        </form>
+      </div>
+
+      <div class="glass-card">
+        <button id="logout-btn" class="btn-danger">Sign Out</button>
+      </div>
+    </section>
+
+    <!-- BOTTOM GLASS NAVIGATION -->
+    <nav class="bottom-nav glass-pill">
+      <button class="nav-item active" data-target="tab-home">Home</button>
+      <button class="nav-item" data-target="tab-sub">Subscription</button>
+      <button class="nav-item" data-target="tab-settings">Settings</button>
+    </nav>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="js/app.js"></script>
+</body>
+</html>
