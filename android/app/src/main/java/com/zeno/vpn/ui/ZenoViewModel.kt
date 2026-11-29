@@ -139,7 +139,7 @@ class ZenoViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isTestingLatency = true) }
             val results = currentServers.map { profile ->
                 async(Dispatchers.IO) {
-                    val ping = LatencyTester.measureTcpLatencyMs(profile.address, profile.port)
+                    val ping = LatencyTester.measureTcpLatency(profile.address, profile.port)
                     profile.copy(latencyMs = ping)
                 }
             }.awaitAll()
