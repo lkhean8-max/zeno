@@ -1,0 +1,6 @@
+{
+  "appId": "com.zeno.vpn",
+  "appName": "ZENO VPN",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

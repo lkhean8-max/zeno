@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ZENO VPN</title>
+<style>
+  :root {
+    --bg-dark: #060918;
+    --card-bg: rgba(16, 24, 52, 0.85);
+    --border-glow: rgba(0, 183, 255, 0.35);
+    --primary-blue: #0095ff;
+    --primary-purple: #8a2be2;
+    --cyan-glow: #00f0ff;
+    --green-ok: #00ff88;
+    --red-off: #ff3b5c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: radial-gradient(circle at top center, #141c44 0%, #060918 65%);
+    color: #fff;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Header */
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 20px; z-index: 10;
+  }
+  .logo-area { text-align: center; }
+  .logo-title {
+    font-size: 24px; font-weight: 900; letter-spacing: 1px;
+    background: linear-gradient(90deg, #fff, #00d2ff, #a855f7);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .logo-sub { font-size: 10px; color: #94a3b8; letter-spacing: 1px; }
+  .premium-badge {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #000; font-weight: 800; font-size: 10px; padding: 5px 10px;
+    border-radius: 12px; display: flex; align-items: center; gap: 4px;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
+  }
+
+  /* Pages Container */
+  .page { display: none; flex: 1; overflow-y: auto; padding: 10px 18px 80px; }
+  .page.active { display: flex; flex-direction: column; }
+
+  /* HOME PAGE */
+  .connect-wrapper {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    margin: 15px 0 20px; position: relative;
+  }
+  .power-ring {
+    width: 165px; height: 165px; border-radius: 50%;
+    background: radial-gradient(circle, #0d1b3e 45%, #0072ff 85%, #8e2de2 100%);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 35px rgba(0, 149, 255, 0.6), inset 0 0 20px rgba(0, 240, 255, 0.8);
+    cursor: pointer; transition: all 0.3s ease; border: 3px solid rgba(0, 240, 255, 0.5);
+  }
+  .power-ring.connected {
+    background: radial-gradient(circle, #092b24 45%, #00c853 85%, #00e676 100%);
+    box-shadow: 0 0 40px rgba(0, 255, 136, 0.7), inset 0 0 20px #00ff88;
+    border-color: #00ff88;
+  }
+  .power-ring:active { transform: scale(0.94); }
+  .power-icon { font-size: 62px; color: #fff; text-shadow: 0 0 15px #fff; }
+  .status-title { margin-top: 16px; font-size: 18px; font-weight: 700; }
+  .status-sub { font-size: 13px; margin-top: 4px; display: flex; align-items: center; gap: 6px; color: var(--red-off); }
+  .status-sub.connected { color: var(--green-ok); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+  /* Selected Server Bar */
+  .server-bar {
+    background: var(--card-bg); border: 1px solid var(--border-glow);
+    border-radius: 16px; padding: 14px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px; cursor: pointer;
+  }
+  .srv-left { display: flex; align-items: center; gap: 12px; }
+  .flag-icon { font-size: 26px; }
+  .srv-name { font-weight: 700; font-size: 15px; }
+  .srv-loc { font-size: 12px; color: #94a3b8; }
+  .ping-badge { color: var(--green-ok); font-size: 12px; font-weight: 600; }
+
+  /* Stats Row */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--card-bg); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 12px 8px; text-align: center;
+  }
+  .stat-val { font-size: 14px; font-weight: 700; color: #fff; }
+  .stat-lbl { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+
+  /* Quick Action Grid (6 boxes like sketch) */
+  .quick-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  }
+  .q-box {
+    background: var(--card-bg); border: 1px solid rgba(0, 149, 255, 0.25);
+    border-radius: 14px; padding: 14px 6px; text-align: center; cursor: pointer;
+    transition: 0.2s;
+  }
+  .q-box:active { background: rgba(0, 149, 255, 0.25); }
+  .q-icon { font-size: 22px; margin-bottom: 6px; display: block; color: var(--cyan-glow); }
+  .q-text { font-size: 12px; font-weight: 600; }
+
+  /* SERVERS PAGE */
+  .srv-item {
+    background: var(--card-bg); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 14px; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+  }
+  .srv-item.selected { border: 1.5px solid var(--cyan-glow); box-shadow: 0 0 15px rgba(0, 240, 255, 0.2); }
+
+  /* ADD SERVER FORM */
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
+  .form-control {
+    width: 100%; padding: 12px; border-radius: 10px;
+    background: #0b1126; border: 1px solid #1e293b; color: #fff; font-size: 14px;
+  }
+  .btn-primary {
+    width: 100%; padding: 14px; border: none; border-radius: 12px;
+    background: linear-gradient(90deg, #0072ff, #00c6ff);
+    color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 10px;
+  }
+
+  /* SPEED TEST */
+  .gauge-circle {
+    width: 210px; height: 210px; border-radius: 50%; margin: 20px auto;
+    border: 10px solid #1e293b; border-top-color: var(--cyan-glow); border-right-color: var(--primary-purple);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 0 30px rgba(0, 240, 255, 0.2);
+  }
+  .speed-num { font-size: 44px; font-weight: 800; color: #fff; }
+
+  /* SETTINGS & MORE */
+  .setting-row {
+    background: var(--card-bg); padding: 15px; border-radius: 12px;
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+  }
+  .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0; background-color: #334155;
+    border-radius: 24px; transition: .3s;
+  }
+  .slider:before {
+    position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+    background-color: white; border-radius: 50%; transition: .3s;
+  }
+  input:checked + .slider { background-color: var(--primary-blue); }
+  input:checked + .slider:before { transform: translateX(20px); }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 65px;
+    background: #090e21; border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex; justify-content: space-around; align-items: center; z-index: 20;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: #64748b; font-size: 11px; cursor: pointer;
+  }
+  .nav-item.active { color: var(--cyan-glow); font-weight: 700; }
+  .nav-icon { font-size: 20px; }
+</style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <div class="header">
+    <div style="font-size:22px; cursor:pointer;" onclick="switchPage('more')">☰</div>
+    <div class="logo-area">
+      <div class="logo-title">ZENO VPN</div>
+      <div class="logo-sub">Fast • Secure • Unlimited</div>
+    </div>
+    <div class="premium-badge" onclick="alert('ZENO VPN Premium Unlocked!')">👑 PREMIUM</div>
+  </div>
+
+  <!-- 1. HOME PAGE -->
+  <div id="page-home" class="page active">
+    <div class="connect-wrapper">
+      <div id="powerBtn" class="power-ring" onclick="toggleVPN()">
+        <span class="power-icon">⏻</span>
+      </div>
+      <div id="statusTitle" class="status-title">Tap to Connect</div>
+      <div id="statusSub" class="status-sub"><span class="dot"></span> <span id="statusText">Disconnected</span></div>
+    </div>
+
+    <div class="server-bar" onclick="switchPage('servers')">
+      <div class="srv-left">
+        <span id="curFlag" class="flag-icon">🇰🇭</span>
+        <div>
+          <div id="curName" class="srv-name">Cambodia #1</div>
+          <div id="curLoc" class="srv-loc">Cambodia - Phnom Penh (Vmess)</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="curPing" class="ping-badge">📶 32 ms</span>
+        <span>›</span>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div id="dlSpeed" class="stat-val">0 B/s</div>
+        <div class="stat-lbl">⬇ Download</div>
+      </div>
+      <div class="stat-card">
+        <div id="ulSpeed" class="stat-val">0 B/s</div>
+        <div class="stat-lbl">⬆ Upload</div>
+      </div>
+      <div class="stat-card">
+        <div id="timerVal" class="stat-val">00:00:00</div>
+        <div class="stat-lbl">🕒 Duration</div>
+      </div>
+    </div>
+
+    <div class="quick-grid">
+      <div class="q-box" onclick="switchPage('servers')"><span class="q-icon">🌐</span><span class="q-text">Servers</span></div>
+      <div class="q-box" onclick="switchPage('speed')"><span class="q-icon">🚀</span><span class="q-text">Speed Test</span></div>
+      <div class="q-box" onclick="switchPage('settings')"><span class="q-icon">⚙️</span><span class="q-text">Settings</span></div>
+      <div class="q-box" onclick="showLogs()"><span class="q-icon">📄</span><span class="q-text">Logs</span></div>
+      <div class="q-box" onclick="alert('Routing Rules: Bypass LAN & China/Local')"><span class="q-icon">🎛️</span><span class="q-text">Rules</span></div>
+      <div class="q-box" onclick="switchPage('more')"><span class="q-icon">•••</span><span class="q-text">More</span></div>
+    </div>
+  </div>
+
+  <!-- 2. SERVERS PAGE -->
+  <div id="page-servers" class="page">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3>Servers List</h3>
+      <button onclick="syncRemoteServers()" style="background:#0072ff; color:#fff; border:none; padding:7px 12px; border-radius:8px; font-size:12px;">🔄 Sync Remote</button>
+    </div>
+    <div id="serverListContainer"></div>
+    <button class="btn-primary" onclick="switchPage('add')">+ Add Server / Import URL</button>
+  </div>
+
+  <!-- 3. ADD SERVER PAGE -->
+  <div id="page-add" class="page">
+    <h3 style="margin-bottom:14px;">Add Custom Server</h3>
+    <div class="form-group">
+      <label>Import Subscription / Config URL (Vmess / Vless / Trojan)</label>
+      <input type="text" id="importUrl" class="form-control" placeholder="vmess://... or vless://...">
+    </div>
+    <button class="btn-primary" style="background:linear-gradient(90deg, #8e2de2, #4a00e0); margin-bottom:20px;" onclick="importFromUrl()">Import From URL</button>
+
+    <div class="form-group"><label>Remark</label><input type="text" id="inName" class="form-control" placeholder="e.g. Cambodia #2"></div>
+    <div class="form-group"><label>Address</label><input type="text" id="inAddr" class="form-control" placeholder="example.com"></div>
+    <div class="form-group"><label>Port</label><input type="number" id="inPort" class="form-control" value="443"></div>
+    <div class="form-group"><label>Protocol</label>
+      <select id="inProto" class="form-control">
+        <option value="Vmess">Vmess</option>
+        <option value="Vless">Vless</option>
+        <option value="Trojan">Trojan</option>
+        <option value="Shadowsocks">Shadowsocks</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="saveManualServer()">Save Config</button>
+  </div>
+
+  <!-- 4. SPEED TEST PAGE -->
+  <div id="page-speed" class="page">
+    <h3 style="text-align:center;">Speed Test</h3>
+    <div class="gauge-circle">
+      <div id="gaugeVal" class="speed-num">0.0</div>
+      <div style="color:#94a3b8; font-size:14px;">Mbps</div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div id="stDown" class="stat-val">--</div><div class="stat-lbl">⬇ Download</div></div>
+      <div class="stat-card"><div id="stUp" class="stat-val">--</div><div class="stat-lbl">⬆ Upload</div></div>
+      <div class="stat-card"><div id="stPing" class="stat-val">32 ms</div><div class="stat-lbl">🕒 Ping</div></div>
+    </div>
+    <button class="btn-primary" onclick="startSpeedTest()">▶ Start Test</button>
+  </div>
+
+  <!-- 5. SETTINGS PAGE -->
+  <div id="page-settings" class="page">
+    <h3 style="margin-bottom:14px;">Settings</h3>
+    <div class="setting-row"><span>Auto Connect</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+    <div class="setting-row"><span>Proxy Mode</span><span style="color:#00f0ff;">Global ›</span></div>
+    <div class="setting-row"><span>DNS</span><span style="color:#00f0ff;">Cloudflare ›</span></div>
+    <div class="setting-row"><span>UDP Acceleration</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+    <div class="setting-row"><span>Keep Alive</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+    <div class="setting-row"><span>IPv6 Routing</span><label class="switch"><input type="checkbox"><span class="slider"></span></label></div>
+  </div>
+
+  <!-- 6. MORE PAGE -->
+  <div id="page-more" class="page">
+    <h3 style="margin-bottom:14px;">More Features</h3>
+    <div class="setting-row" onclick="showLogs()"><span>📄 Connection Logs</span><span>›</span></div>
+    <div class="setting-row" onclick="alert('App Lock PIN Setup')"><span>🔒 App Lock (PIN)</span><span>›</span></div>
+    <div class="setting-row"><span>ℹ️ About</span><span style="color:#94a3b8;">ZENO VPN v1.0.0</span></div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <div class="bottom-nav">
+    <div id="nav-home" class="nav-item active" onclick="switchPage('home')"><span class="nav-icon">🏠</span><span>Home</span></div>
+    <div id="nav-speed" class="nav-item" onclick="switchPage('speed')"><span class="nav-icon">📊</span><span>Stats</span></div>
+    <div id="nav-servers" class="nav-item" onclick="switchPage('servers')"><span class="nav-icon">🛡️</span><span>Proxy</span></div>
+    <div id="nav-more" class="nav-item" onclick="switchPage('more')"><span class="nav-icon">🎛️</span><span>More</span></div>
+  </div>
+
+<script>
+  const REMOTE_SUB_URL = "https://raw.githubusercontent.com/lkhean8-max/zeno/main/sub.json";
+  let connected = false;
+  let seconds = 0;
+  let timerInterval = null;
+  let logs = ["[System] ZENO VPN Engine Initialized..."];
+
+  let servers = [
+    { id: 1, flag: "🇰🇭", name: "Cambodia #1", loc: "Phnom Penh", protocol: "Vmess", ping: 32, url: "" },
+    { id: 2, flag: "🇸🇬", name: "Singapore #1", loc: "Singapore", protocol: "Vless", ping: 45, url: "" },
+    { id: 3, flag: "🇯🇵", name: "Japan #1", loc: "Tokyo", protocol: "Vless", ping: 52, url: "" },
+    { id: 4, flag: "🇺🇸", name: "USA #1", loc: "Los Angeles", protocol: "Trojan", ping: 60, url: "" }
+  ];
+  let currentServer = servers[0];
+
+  function switchPage(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + pageId).classList.add('active');
+    const nav = document.getElementById('nav-' + pageId);
+    if (nav) nav.classList.add('active');
+    if (pageId === 'servers') renderServers();
+  }
+
+  function toggleVPN() {
+    connected = !connected;
+    const btn = document.getElementById('powerBtn');
+    const title = document.getElementById('statusTitle');
+    const sub = document.getElementById('statusSub');
+    const text = document.getElementById('statusText');
+
+    if (connected) {
+      btn.classList.add('connected');
+      title.innerText = "Connected";
+      sub.classList.add('connected');
+      text.innerText = "Protected • " + currentServer.name;
+      logs.push("[VPN] Connected to " + currentServer.name + " (" + currentServer.protocol + ")");
+      
+      // Call Native Android Bridge if running inside APK
+      if (window.AndroidVPN) {
+        window.AndroidVPN.connect(currentServer.url || "vmess://default");
+      }
+
+      timerInterval = setInterval(() => {
+        seconds++;
+        let hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+        let mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+        let secs = String(seconds % 60).padStart(2, '0');
+        document.getElementById('timerVal').innerText = `${hrs}:${mins}:${secs}`;
+        document.getElementById('dlSpeed').innerText = (Math.random() * 15 + 2).toFixed(1) + " MB/s";
+        document.getElementById('ulSpeed').innerText = (Math.random() * 4 + 0.5).toFixed(1) + " MB/s";
+      }, 1000);
+    } else {
+      btn.classList.remove('connected');
+      title.innerText = "Tap to Connect";
+      sub.classList.remove('connected');
+      text.innerText = "Disconnected";
+      logs.push("[VPN] Disconnected.");
+      if (window.AndroidVPN) window.AndroidVPN.disconnect();
+      clearInterval(timerInterval);
+      seconds = 0;
+      document.getElementById('timerVal').innerText = "00:00:00";
+      document.getElementById('dlSpeed').innerText = "0 B/s";
+      document.getElementById('ulSpeed').innerText = "0 B/s";
+    }
+  }
+
+  function renderServers() {
+    const container = document.getElementById('serverListContainer');
+    container.innerHTML = servers.map(s => `
+      <div class="srv-item ${s.id === currentServer.id ? 'selected' : ''}" onclick="selectServer(${s.id})">
+        <div class="srv-left">
+          <span class="flag-icon">${s.flag || '🌐'}</span>
+          <div>
+            <div class="srv-name">${s.name}</div>
+            <div class="srv-loc">${s.protocol}</div>
+          </div>
+        </div>
+        <span class="ping-badge">📶 ${s.ping} ms</span>
+      </div>
+    `).join('');
+  }
+
+  function selectServer(id) {
+    currentServer = servers.find(s => s.id === id);
+    document.getElementById('curFlag').innerText = currentServer.flag || '🌐';
+    document.getElementById('curName').innerText = currentServer.name;
+    document.getElementById('curLoc').innerText = `${currentServer.loc || 'Server'} (${currentServer.protocol})`;
+    document.getElementById('curPing').innerText = `📶 ${currentServer.ping} ms`;
+    switchPage('home');
+  }
+
+  async function syncRemoteServers() {
+    try {
+      const res = await fetch(REMOTE_SUB_URL + "?t=" + Date.now());
+      const data = await res.json();
+      if (data.servers && data.servers.length > 0) {
+        servers = data.servers.map((s, idx) => ({
+          id: idx + 100,
+          flag: "🌐",
+          name: s.name,
+          loc: s.location || "Remote",
+          protocol: s.protocol,
+          ping: s.ping || 35,
+          url: s.config_url
+        }));
+        renderServers();
+        logs.push("[Sync] Imported " + servers.length + " remote servers from Admin Panel.");
+        alert("✅ បានទាញយក Server ថ្មីៗពី Admin Panel ជោគជ័យ!");
+      }
+    } catch (e) {
+      alert("❌ មិនអាចទាញយក Server បានទេ សូមពិនិត្យអ៊ីនធឺណិត។");
+    }
+  }
+
+  function importFromUrl() {
+    const url = document.getElementById('importUrl').value.trim();
+    if (!url) return alert("សូមបញ្ចូល URL!");
+    const proto = url.startsWith("vless") ? "Vless" : url.startsWith("trojan") ? "Trojan" : "Vmess";
+    servers.push({ id: Date.now(), flag: "⚡", name: "Imported " + proto, loc: "Custom", protocol: proto, ping: 29, url });
+    alert("បានបញ្ចូល Server ជោគជ័យ!");
+    switchPage('servers');
+  }
+
+  function saveManualServer() {
+    const name = document.getElementById('inName').value || "Custom Server";
+    const protocol = document.getElementById('inProto').value;
+    servers.push({ id: Date.now(), flag: "🛡️", name, loc: "Manual", protocol, ping: 34, url: "" });
+    alert("បានរក្សាទុក Config!");
+    switchPage('servers');
+  }
+
+  function startSpeedTest() {
+    let step = 0;
+    const interval = setInterval(() => {
+      step++;
+      let spd = (Math.random() * 120 + 180).toFixed(1);
+      document.getElementById('gaugeVal').innerText = spd;
+      if (step > 15) {
+        clearInterval(interval);
+        document.getElementById('stDown').innerText = spd + " Mbps";
+        document.getElementById('stUp').innerText = (spd * 0.32).toFixed(1) + " Mbps";
+      }
+    }, 150);
+  }
+
+  function showLogs() {
+    alert(logs.join("\n"));
+  }
+
+  // Auto-sync on launch
+  syncRemoteServers();
+</script>
+</body>
+</html>

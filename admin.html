@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZENO VPN - Admin Panel</title>
+    <style>
+        body { background: #070B19; color: #fff; font-family: sans-serif; padding: 20px; }
+        .card { background: #111936; padding: 20px; border-radius: 15px; border: 1px solid #00A3FF; max-width: 480px; margin: auto; }
+        h2 { color: #00A3FF; text-align: center; }
+        label { font-size: 14px; color: #aaa; }
+        input, select, textarea, button { width: 100%; padding: 12px; margin: 8px 0 16px; border-radius: 8px; border: 1px solid #2c3e66; background: #090e21; color: #fff; box-sizing: border-box; }
+        button { background: linear-gradient(90deg, #0072ff, #8E2DE2); border: none; font-weight: bold; font-size: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>ZENO VPN - Admin Panel</h2>
+        <label>GitHub Personal Access Token:</label>
+        <input type="password" id="token" placeholder="បញ្ចូល Token របស់អ្នក">
+        
+        <label>ឈ្មោះ Server (ឧ. Cambodia #1):</label>
+        <input type="text" id="name" placeholder="Cambodia #1">
+        
+        <label>ទីតាំង (Location):</label>
+        <input type="text" id="location" placeholder="Cambodia - Phnom Penh">
+        
+        <label>ប្រភេទ Protocol:</label>
+        <select id="protocol">
+            <option value="Vmess">Vmess</option>
+            <option value="Vless">Vless</option>
+            <option value="Trojan">Trojan</option>
+            <option value="Shadowsocks">Shadowsocks</option>
+        </select>
+        
+        <label>Config URL (vmess://, vless://, trojan://):</label>
+        <textarea id="configUrl" rows="3" placeholder="បិទភ្ជាប់ Link Server នៅទីនេះ..."></textarea>
+        
+        <button onclick="pushServer()">បញ្ជូន Server ទៅកាន់ User (Import)</button>
+        <p id="status" style="text-align:center; color:#00ff88;"></p>
+    </div>
+
+    <script>
+        async function pushServer() {
+            const token = document.getElementById('token').value;
+            const status = document.getElementById('status');
+            if(!token) { alert("សូមបញ្ចូល Token!"); return; }
+            status.innerText = "កំពុងភ្ជាប់ទៅ GitHub...";
+
+            try {
+                const url = "https://api.github.com/repos/lkhean8-max/zeno/contents/sub.json";
+                const res = await fetch(url, { headers: { Authorization: `token ${token}` } });
+                const fileData = await res.json();
+                const currentJson = JSON.parse(decodeURIComponent(escape(atob(fileData.content))));
+
+                currentJson.servers.push({
+                    id: "srv-" + Date.now(),
+                    name: document.getElementById('name').value,
+                    location: document.getElementById('location').value,
+                    protocol: document.getElementById('protocol').value,
+                    config_url: document.getElementById('configUrl').value,
+                    ping: 30
+                });
+
+                const updateRes = await fetch(url, {
+                    method: "PUT",
+                    headers: { Authorization: `token ${token}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        message: "Add new VPN server",
+                        content: btoa(unescape(encodeURIComponent(JSON.stringify(currentJson, null, 2)))),
+                        sha: fileData.sha
+                    })
+                });
+
+                if (updateRes.ok) {
+                    status.innerText = "✅ ជោគជ័យ! Server ថ្មីត្រូវបានបញ្ជូនទៅ App ហើយ។";
+                } else {
+                    status.innerText = "❌ បរាជ័យ! សូមពិនិត្យ Token ឬអ៊ីនធឺណិត។";
+                }
+            } catch (e) {
+                status.innerText = "❌ មានបញ្ហាបច្ចេកទេស៖ " + e.message;
+            }
+        }
+    </script>
+</body>
+</html>
