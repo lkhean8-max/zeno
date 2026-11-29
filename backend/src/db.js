@@ -4,28 +4,33 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-const defaultDbPath = process.env.PREFIX?.includes("com.termux")
-  ? path.join(os.homedir(), ".zeno-backend", "zeno.db")
-  : "./data/zeno.db";
+const tursoUrl = (process.env.TURSO_DATABASE_URL || "").trim();
+const tursoAuthToken = (process.env.TURSO_AUTH_TOKEN || "").trim();
+const isTursoEnabled = Boolean(tursoUrl && tursoAuthToken);
+
+const defaultDbPath = isTursoEnabled
+  ? path.join(os.tmpdir(), "zeno_turso_cache.db")
+  : process.env.PREFIX?.includes("com.termux")
+    ? path.join(os.homedir(), ".zeno-backend", "zeno.db")
+    : "./data/zeno.db";
 
 const dbPath = path.resolve(process.env.DB_PATH || defaultDbPath);
 fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 
-export const db = new DatabaseSync(dbPath);
-try {
-  db.exec("PRAGMA journal_mode = WAL;");
-} catch {
-  db.exec("PRAGMA journal_mode = DELETE;");
-}
-
-function addColumnIfMissing(table, column, definition) {
-  const cols = db.prepare(`PRAGMA table_info(${table})`).all();
-  if (!cols.some((c) => c.name === column)) {
-    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+if (isTursoEnabled && !process.env.DB_PATH) {
+  for (const suffix of ["", "-wal", "-shm"]) {
+    try { fs.unlinkSync(dbPath + suffix); } catch {}
   }
 }
 
-db.exec(`
+const rawDb = new DatabaseSync(dbPath);
+try {
+  rawDb.exec("PRAGMA journal_mode = WAL;");
+} catch {
+  rawDb.exec("PRAGMA journal_mode = DELETE;");
+}
+
+const SCHEMA_SQL = `
   PRAGMA foreign_keys = ON;
 
   CREATE TABLE IF NOT EXISTS admins (
@@ -143,33 +148,124 @@ db.exec(`
   );
 
   INSERT OR IGNORE INTO announcements (id, title, message, updated_at) VALUES (1, '', '', 0);
-`);
+`;
 
-// Safe idempotent migrations for existing databases
-addColumnIfMissing("admins", "role", "TEXT NOT NULL DEFAULT 'super_admin'");
-addColumnIfMissing("admins", "is_active", "INTEGER NOT NULL DEFAULT 1");
-addColumnIfMissing("admins", "last_login_at", "INTEGER");
+rawDb.exec(SCHEMA_SQL);
+
+function addColumnIfMissing(table, column, definition) {
+  const cols = rawDb.prepare(`PRAGMA table_info(${table})`).all();
+  if (!cols.some((c) => c.name === column)) {
+    rawDb.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+  }
+}
 
 addColumnIfMissing("users", "account_code", "TEXT");
 addColumnIfMissing("users", "auth_token_hash", "TEXT");
 addColumnIfMissing("users", "device_label", "TEXT NOT NULL DEFAULT ''");
-addColumnIfMissing("users", "last_ip", "TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing("nodes", "group_id", "INTEGER");
 
-addColumnIfMissing("nodes", "group_id", "INTEGER REFERENCES config_groups(id) ON DELETE SET NULL");
-addColumnIfMissing("nodes", "country_code", "TEXT NOT NULL DEFAULT 'UN'");
-addColumnIfMissing("nodes", "sort_order", "INTEGER NOT NULL DEFAULT 0");
-addColumnIfMissing("nodes", "updated_at", "INTEGER");
+let tursoClient = null;
+let writeQueue = Promise.resolve();
 
-db.exec(`
-  CREATE UNIQUE INDEX IF NOT EXISTS idx_users_account_code ON users(account_code) WHERE account_code IS NOT NULL;
-  CREATE UNIQUE INDEX IF NOT EXISTS idx_users_auth_token_hash ON users(auth_token_hash) WHERE auth_token_hash IS NOT NULL;
-  CREATE INDEX IF NOT EXISTS idx_entitlements_user_status ON user_entitlements(user_id, status, expires_at);
-  CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications(user_id, created_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON admin_audit_logs(created_at DESC);
-`);
+function normalizeArg(v) {
+  if (v === undefined) return null;
+  if (typeof v === "bigint") return Number(v);
+  return v;
+}
+
+function enqueueTursoWrite(sql, args = []) {
+  if (!tursoClient) return;
+  const cleanArgs = args.map(normalizeArg);
+  writeQueue = writeQueue
+    .then(() => tursoClient.execute({ sql, args: cleanArgs }))
+    .catch((err) => {
+      console.error("[Turso Sync Error]", err?.message || err);
+    });
+}
+
+if (isTursoEnabled) {
+  const { createClient } = await import("@libsql/client");
+  tursoClient = createClient({ url: tursoUrl, authToken: tursoAuthToken });
+
+  const schemaStatements = SCHEMA_SQL
+    .split(";")
+    .map((s) => s.trim())
+    .filter((s) => s && !s.toUpperCase().startsWith("PRAGMA"));
+
+  for (const stmt of schemaStatements) {
+    await tursoClient.execute(stmt);
+  }
+
+  const tablesInOrder = [
+    "admins",
+    "users",
+    "subscription_plans",
+    "config_groups",
+    "plan_config_groups",
+    "nodes",
+    "user_entitlements",
+    "notifications",
+    "notification_reads",
+    "admin_audit_logs",
+    "announcements",
+  ];
+
+  rawDb.exec("PRAGMA foreign_keys = OFF;");
+  for (const table of tablesInOrder) {
+    const res = await tursoClient.execute(`SELECT * FROM ${table}`);
+    rawDb.exec(`DELETE FROM ${table};`);
+    if (res.rows.length > 0 && res.columns.length > 0) {
+      const cols = res.columns;
+      const placeholders = cols.map(() => "?").join(", ");
+      const insertStmt = rawDb.prepare(
+        `INSERT OR REPLACE INTO ${table} (${cols.join(", ")}) VALUES (${placeholders})`
+      );
+      for (const row of res.rows) {
+        const vals = cols.map((c) => {
+          const val = row[c];
+          return val === undefined ? null : val;
+        });
+        insertStmt.run(...vals);
+      }
+    }
+  }
+  rawDb.exec("PRAGMA foreign_keys = ON;");
+  console.log("[DB] Synced 11 tables from Turso cloud database.");
+}
+
+const WRITE_REGEX = /^\s*(INSERT|UPDATE|DELETE|REPLACE|CREATE|ALTER|DROP)\b/i;
+
+export const db = {
+  exec(sql) {
+    const out = rawDb.exec(sql);
+    if (tursoClient && WRITE_REGEX.test(sql)) {
+      enqueueTursoWrite(sql, []);
+    }
+    return out;
+  },
+  prepare(sql) {
+    const stmt = rawDb.prepare(sql);
+    const isWrite = WRITE_REGEX.test(sql);
+    return {
+      get(...args) {
+        return stmt.get(...args);
+      },
+      all(...args) {
+        return stmt.all(...args);
+      },
+      run(...args) {
+        const info = stmt.run(...args);
+        if (tursoClient && isWrite) {
+          enqueueTursoWrite(sql, args);
+        }
+        return info;
+      },
+    };
+  },
+};
 
 export function generateAccountCode() {
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 20; i++) {
     const code = "ZENO-" + crypto.randomInt(100000, 999999);
     const exists = db.prepare("SELECT id FROM users WHERE account_code = ?").get(code);
     if (!exists) return code;
