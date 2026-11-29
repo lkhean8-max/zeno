@@ -29,13 +29,17 @@ jobs:
           mkdir -p android/app/libs
           curl -L -o android/app/libs/libv2ray.aar https://github.com/2dust/AndroidLibXrayLite/releases/latest/download/libv2ray.aar
           cp native-android/*.java android/app/src/main/java/com/zeno/vpn/
-          
-          # Add libs dependency to build.gradle
-          sed -i 's/dependencies {/dependencies {\n    implementation fileTree(dir: "libs", include: ["*.aar", "*.jar"])/g' android/app/build.gradle
-          
-          # Add VPN Service permission to AndroidManifest.xml
-          sed -i 's|</application>|    <uses-permission android:name="android.permission.CAMERA" />
-    <service android:name=".ZenoVpnService" android:permission="android.permission.BIND_VPN_SERVICE" android:exported="false"><intent-filter><action android:name="android.net.VpnService"/></intent-filter></service>\n    </application>|g' android/app/src/main/AndroidManifest.xml
+          python3 -c '
+          g = open("android/app/build.gradle").read()
+          g = g.replace("dependencies {", "dependencies {\n    implementation fileTree(dir: \"libs\", include: [\"*.aar\", \"*.jar\"])", 1)
+          open("android/app/build.gradle", "w").write(g)
+
+          m = open("android/app/src/main/AndroidManifest.xml").read()
+          perm = "    <uses-permission android:name=\"android.permission.CAMERA\" />\n"
+          srv = "        <service android:name=\".ZenoVpnService\" android:permission=\"android.permission.BIND_VPN_SERVICE\" android:exported=\"false\"><intent-filter><action android:name=\"android.net.VpnService\"/></intent-filter></service>\n    </application>"
+          m = m.replace("<application", perm + "    <application", 1).replace("</application>", srv, 1)
+          open("android/app/src/main/AndroidManifest.xml", "w").write(m)
+          '
 
       - name: Build Full APK
         run: |
