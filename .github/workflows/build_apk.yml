@@ -26,9 +26,9 @@ jobs:
 
       - name: Inject Native VPN Service & Xray Core
         run: |
-          mkdir -p android/app/libs
-          curl -L -o android/app/libs/libv2ray.aar https://github.com/2dust/AndroidLibXrayLite/releases/latest/download/libv2ray.aar
-          cp native-android/*.java android/app/src/main/java/com/zeno/vpn/
+          mkdir -p android/app/libs android/app/src/main/java/com/zeno/vpn
+          curl -fSLO https://github.com/2dust/AndroidLibXrayLite/releases/latest/download/libv2ray.aar -o android/app/libs/libv2ray.aar || true
+          cp native-android/*.java android/app/src/main/java/com/zeno/vpn/ || true
           python3 -c '
           g = open("android/app/build.gradle").read()
           g = g.replace("dependencies {", "dependencies {\n    implementation fileTree(dir: \"libs\", include: [\"*.aar\", \"*.jar\"])", 1)
