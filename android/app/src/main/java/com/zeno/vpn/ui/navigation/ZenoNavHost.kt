@@ -18,6 +18,7 @@ import com.zeno.vpn.ui.theme.*
 enum class ZenoDestination(val label: String, val icon: ImageVector) {
     DASHBOARD("Home", Icons.Rounded.Shield),
     SERVERS("Servers", Icons.Rounded.Dns),
+    ACCOUNT("Account", Icons.Rounded.AccountCircle),
     SUBSCRIPTIONS("Subs", Icons.Rounded.CloudSync),
     IMPORT("Import", Icons.Rounded.AddBox),
     LOGS("Logs", Icons.Rounded.Terminal),
@@ -38,6 +39,15 @@ fun ZenoMainApp(
     isTestingLatency: Boolean,
     errorMessage: String?,
     importFeedback: String?,
+    backendBaseUrl: String,
+    remoteSession: RemoteAccountSession?,
+    remoteSubscription: RemoteSubscriptionStatus,
+    remoteHistory: List<RemoteEntitlementHistoryItem>,
+    remoteNotifications: List<RemoteNotificationItem>,
+    unreadNotificationCount: Int,
+    remoteServerCount: Int,
+    isSyncingAccount: Boolean,
+    accountFeedback: String?,
     onToggleConnect: () -> Unit,
     onDismissError: () -> Unit,
     onSelectServer: (ServerProfile) -> Unit,
@@ -49,7 +59,15 @@ fun ZenoMainApp(
     onDeleteSubscription: (String) -> Unit,
     onImportRawText: (String) -> Unit,
     onImportFileUri: (Uri) -> Unit,
-    onUpdateSettings: (AppSettings) -> Unit
+    onUpdateSettings: (AppSettings) -> Unit,
+    onDismissAccountFeedback: () -> Unit,
+    onUpdateBackendUrl: (String) -> Unit,
+    onRegisterAccount: (String) -> Unit,
+    onRecoverAccount: (String, String) -> Unit,
+    onSyncRemoteAccount: () -> Unit,
+    onMarkNotificationRead: (Long) -> Unit,
+    onMarkAllNotificationsRead: () -> Unit,
+    onSignOutRemoteAccount: () -> Unit
 ) {
     var currentTab by remember { mutableStateOf(ZenoDestination.DASHBOARD) }
 
@@ -67,10 +85,25 @@ fun ZenoMainApp(
                             selected = selected,
                             onClick = { currentTab = dest },
                             icon = {
-                                Icon(
-                                    imageVector = dest.icon,
-                                    contentDescription = dest.label
-                                )
+                                if (dest == ZenoDestination.ACCOUNT && unreadNotificationCount > 0) {
+                                    BadgedBox(
+                                        badge = {
+                                            Badge {
+                                                Text(unreadNotificationCount.coerceAtMost(99).toString())
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = dest.icon,
+                                            contentDescription = dest.label
+                                        )
+                                    }
+                                } else {
+                                    Icon(
+                                        imageVector = dest.icon,
+                                        contentDescription = dest.label
+                                    )
+                                }
                             },
                             label = {
                                 Text(
@@ -115,7 +148,28 @@ fun ZenoMainApp(
                         onDeleteServer = onDeleteServer,
                         onTestAllLatency = onTestAllLatency,
                         onNavigateToImport = { currentTab = ZenoDestination.IMPORT },
-                        onRefreshSubscriptions = onRefreshAllSubscriptions
+                        onRefreshSubscriptions = {
+                            onRefreshAllSubscriptions()
+                            onSyncRemoteAccount()
+                        }
+                    )
+                    ZenoDestination.ACCOUNT -> AccountScreen(
+                        backendBaseUrl = backendBaseUrl,
+                        session = remoteSession,
+                        subscription = remoteSubscription,
+                        history = remoteHistory,
+                        notifications = remoteNotifications,
+                        remoteServerCount = remoteServerCount,
+                        isSyncing = isSyncingAccount,
+                        feedbackMessage = accountFeedback,
+                        onDismissFeedback = onDismissAccountFeedback,
+                        onUpdateBackendUrl = onUpdateBackendUrl,
+                        onRegisterAccount = onRegisterAccount,
+                        onRecoverAccount = onRecoverAccount,
+                        onSyncNow = onSyncRemoteAccount,
+                        onMarkNotificationRead = onMarkNotificationRead,
+                        onMarkAllNotificationsRead = onMarkAllNotificationsRead,
+                        onSignOut = onSignOutRemoteAccount
                     )
                     ZenoDestination.SUBSCRIPTIONS -> SubscriptionsScreen(
                         subscriptions = subscriptions,

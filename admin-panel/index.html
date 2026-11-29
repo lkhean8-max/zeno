@@ -2,104 +2,299 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZENO VPN — Admin Console</title>
-  <link rel="stylesheet" href="styles.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ZENO VPN — Remote Admin Console</title>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="container">
-    <header class="glass">
-      <div class="brand">
-        <span class="brand-badge">ZENO</span>
-        <div>
-          <h1>ZENO VPN Admin Panel</h1>
-          <div class="item-sub">Free Subscription, App Broadcast &amp; Node Control</div>
-        </div>
-      </div>
-      <button id="logoutBtn" class="btn-danger hidden" type="button">Logout</button>
-    </header>
-
-    <div id="toastBox" class="toast hidden"></div>
-
-    <section id="loginSection" class="glass">
-      <h2>Secure Admin Sign In</h2>
-      <div class="form-grid">
-        <input id="apiBaseInput" type="url" placeholder="Backend API URL (auto-detected)" />
-        <input id="usernameInput" type="text" placeholder="Admin Username" autocomplete="username" />
-        <input id="passwordInput" type="password" placeholder="Admin Password" autocomplete="current-password" />
-        <button id="loginBtn" class="btn-primary" type="button">Sign In</button>
-      </div>
-    </section>
-
-    <main id="dashboardSection" class="hidden">
-      <div class="grid-stats">
-        <div class="stat-card">
-          <div class="stat-label">Total Users</div>
-          <div id="statTotalUsers" class="stat-value">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Active Subs</div>
-          <div id="statActiveUsers" class="stat-value">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Total Nodes</div>
-          <div id="statTotalNodes" class="stat-value">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Enabled Nodes</div>
-          <div id="statEnabledNodes" class="stat-value">0</div>
-        </div>
-      </div>
-
-      <section class="glass">
-        <h2>Send Notice / Information to ZENO VPN App</h2>
-        <div class="form-grid">
-          <input id="announceTitle" type="text" placeholder="Notice Title (e.g. Free VIP Server Live!)" />
-          <input id="announceBody" type="text" placeholder="Message for all app users (leave blank to clear)" />
-          <button id="sendAnnounceBtn" class="btn-primary" type="button">Push to App</button>
-        </div>
-        <div id="currentAnnouncePreview" class="item-sub" style="margin-top:8px;"></div>
-      </section>
-
-      <section class="glass">
-        <h2>Create &amp; Send Free Subscription</h2>
-        <div class="actions" style="margin-bottom: 10px;">
-          <button class="btn-secondary" type="button" data-preset-days="7" data-preset-gb="15">7 Days Free (15 GB)</button>
-          <button class="btn-secondary" type="button" data-preset-days="30" data-preset-gb="50">30 Days Free (50 GB)</button>
-          <button class="btn-secondary" type="button" data-preset-days="0" data-preset-gb="0">Unlimited VIP</button>
-        </div>
-        <div class="form-grid">
-          <input id="newUsername" type="text" placeholder="User / Telegram Name (e.g. @alex_kh)" />
-          <input id="newExpiresDays" type="number" min="0" value="30" placeholder="Valid Days (0 = unlimited)" />
-          <input id="newDataGb" type="number" min="0" value="50" placeholder="Data Limit GB (0 = unlimited)" />
-          <button id="createUserBtn" class="btn-primary" type="button">Generate Free Sub</button>
-        </div>
-        <div id="usersList" class="item-list"></div>
-      </section>
-
-      <section class="glass">
-        <h2>VPN Nodes &amp; Configurations</h2>
-        <div class="form-grid">
-          <input id="newNodeName" type="text" placeholder="Node Label (e.g. Fuji.Zeno_MF - SG 1)" />
-          <input id="newNodeUri" type="text" placeholder="vless://... or vmess://... or trojan://... or ss://..." />
-          <button id="createNodeBtn" class="btn-primary" type="button">Add Node</button>
-        </div>
-        <div id="nodesList" class="item-list"></div>
-      </section>
-    </main>
-
-    <div id="qrModal" class="glass hidden" style="position:fixed; inset:16px; max-width:420px; margin:auto; height:fit-content; z-index:99;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h2 id="qrModalTitle" style="margin:0;">Subscription QR</h2>
-        <button id="closeQrBtn" class="btn-danger" type="button">Close</button>
-      </div>
-      <div style="background:#fff; padding:12px; border-radius:14px; text-align:center;">
-        <img id="qrModalImg" alt="Subscription QR Code" style="width:240px; height:240px; max-width:100%;" />
-      </div>
-      <div id="qrModalUrl" class="item-sub" style="margin-top:10px;"></div>
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="auth-wrapper">
+    <div class="glass-card auth-card">
+      <div class="brand-badge">ZENO VPN</div>
+      <h1>Admin Control Center</h1>
+      <p class="muted">Sign in to manage users, free subscriptions, and server pools.</p>
+      <form id="login-form" class="stack">
+        <label class="field">
+          <span>Admin Username</span>
+          <input type="text" id="login-username" autocomplete="username" placeholder="adminzeno" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••••••" required />
+        </label>
+        <div id="login-error" class="error-banner hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="login-btn">Sign In</button>
+      </form>
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <!-- MAIN APP VIEW -->
+  <div id="app-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="logo-dot"></span>
+        <div>
+          <div class="topbar-title">ZENO Admin</div>
+          <div class="topbar-sub" id="admin-badge">super_admin</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" id="refresh-all-btn" title="Refresh">↻</button>
+        <button class="btn btn-ghost btn-sm" id="open-password-btn">Security</button>
+        <button class="btn btn-danger-ghost btn-sm" id="logout-btn">Exit</button>
+      </div>
+    </header>
+
+    <!-- MOBILE / DESKTOP NAVIGATION -->
+    <nav class="nav-tabs" id="nav-tabs">
+      <button class="nav-tab active" data-tab="overview">Overview</button>
+      <button class="nav-tab" data-tab="users">Users</button>
+      <button class="nav-tab" data-tab="plans">Plans & Groups</button>
+      <button class="nav-tab" data-tab="nodes">Servers</button>
+      <button class="nav-tab" data-tab="notifications">Notify</button>
+      <button class="nav-tab" data-tab="audit">Audit</button>
+    </nav>
+
+    <main class="container">
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="stats-grid" id="stats-grid"></div>
+        <div class="glass-card">
+          <div class="section-header">
+            <h2>Recent Admin Activity</h2>
+            <span class="pill">Audit Trail</span>
+          </div>
+          <div id="recent-activity-list" class="stack-sm"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: USERS & SUBSCRIPTIONS -->
+      <section id="tab-users" class="tab-panel hidden">
+        <div class="glass-card">
+          <div class="section-header">
+            <h2>User Management</h2>
+            <button class="btn btn-primary btn-sm" id="toggle-create-user-btn">+ New User</button>
+          </div>
+
+          <form id="create-user-form" class="sub-box hidden">
+            <h3>Create User & Optional Free Grant</h3>
+            <div class="grid-2">
+              <label class="field">
+                <span>Username</span>
+                <input type="text" id="new-user-name" placeholder="e.g. sokha_kh" required />
+              </label>
+              <label class="field">
+                <span>Initial Free Days (0 = none)</span>
+                <input type="number" id="new-user-days" value="7" min="0" max="3650" />
+              </label>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                <span>Subscription Plan</span>
+                <select id="new-user-plan"></select>
+              </label>
+              <label class="field">
+                <span>Admin Note (Optional)</span>
+                <input type="text" id="new-user-reason" placeholder="Welcome free trial" />
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Create User Account</button>
+          </form>
+
+          <div class="search-bar">
+            <input type="search" id="user-search-input" placeholder="Search username, ZENO-XXXXXX ID, or numeric ID..." />
+            <button class="btn btn-secondary" id="user-search-btn">Search</button>
+          </div>
+
+          <div id="users-list" class="stack-sm"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PLANS & CONFIG GROUPS -->
+      <section id="tab-plans" class="tab-panel hidden">
+        <div class="glass-card">
+          <div class="section-header">
+            <h2>Subscription Plans</h2>
+          </div>
+          <form id="create-plan-form" class="sub-box">
+            <div class="grid-2">
+              <label class="field">
+                <span>Plan Name</span>
+                <input type="text" id="plan-name" placeholder="e.g. VIP Gaming 7D" required />
+              </label>
+              <label class="field">
+                <span>Default Duration (Days)</span>
+                <input type="number" id="plan-days" value="7" min="1" max="365" required />
+              </label>
+            </div>
+            <label class="field">
+              <span>Description</span>
+              <input type="text" id="plan-desc" placeholder="High-speed Singapore & Japan nodes" />
+            </label>
+            <div class="field">
+              <span>Included Configuration Groups</span>
+              <div id="plan-groups-checkboxes" class="chip-grid"></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Create Subscription Plan</button>
+          </form>
+          <div id="plans-list" class="stack-sm"></div>
+        </div>
+
+        <div class="glass-card">
+          <div class="section-header">
+            <h2>Configuration Groups</h2>
+          </div>
+          <form id="create-group-form" class="sub-box">
+            <div class="grid-2">
+              <label class="field">
+                <span>Group Name</span>
+                <input type="text" id="group-name" placeholder="e.g. Singapore VIP" required />
+              </label>
+              <label class="field">
+                <span>Description</span>
+                <input type="text" id="group-desc" placeholder="Low-latency VLESS Reality" />
+              </label>
+            </div>
+            <button type="submit" class="btn btn-secondary btn-block">Create Configuration Group</button>
+          </form>
+          <div id="groups-list" class="stack-sm"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SERVERS / NODES -->
+      <section id="tab-nodes" class="tab-panel hidden">
+        <div class="glass-card">
+          <div class="section-header">
+            <h2>VPN Server Configurations</h2>
+          </div>
+          <form id="create-node-form" class="sub-box">
+            <div class="grid-2">
+              <label class="field">
+                <span>Server Display Name</span>
+                <input type="text" id="node-name" placeholder="SG-01 Reality VIP" required />
+              </label>
+              <label class="field">
+                <span>Assign to Group</span>
+                <select id="node-group-select"></select>
+              </label>
+            </div>
+            <label class="field">
+              <span>Proxy URI (vless://, vmess://, trojan://, ss://)</span>
+              <textarea id="node-uri" rows="3" placeholder="vless://uuid@host:443?security=reality..." required></textarea>
+            </label>
+            <button type="submit" class="btn btn-primary btn-block">Add Server Configuration</button>
+          </form>
+          <div id="nodes-list" class="stack-sm"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: NOTIFICATIONS -->
+      <section id="tab-notifications" class="tab-panel hidden">
+        <div class="glass-card">
+          <div class="section-header">
+            <h2>Send Notification</h2>
+          </div>
+          <form id="send-notif-form" class="sub-box">
+            <label class="field">
+              <span>Target Audience</span>
+              <select id="notif-target-user">
+                <option value="">All Users (Global Broadcast)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Notification Title</span>
+              <input type="text" id="notif-title" placeholder="New Singapore Server Added" required />
+            </label>
+            <label class="field">
+              <span>Message</span>
+              <textarea id="notif-message" rows="3" placeholder="Refresh your subscription in ZENO VPN to connect." required></textarea>
+            </label>
+            <button type="submit" class="btn btn-primary btn-block">Send Notification</button>
+          </form>
+          <div id="notifications-list" class="stack-sm"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: AUDIT LOGS -->
+      <section id="tab-audit" class="tab-panel hidden">
+        <div class="glass-card">
+          <div class="section-header">
+            <h2>Security & Admin Audit Logs</h2>
+          </div>
+          <div id="audit-logs-list" class="stack-sm"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: USER DETAILS & FREE SUBSCRIPTION GRANT -->
+  <div id="user-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-user-title">User Details</h3>
+          <div class="muted" id="modal-user-sub">ZENO-000000</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="close-user-modal">✕</button>
+      </div>
+
+      <div id="modal-user-status-box" class="sub-box"></div>
+
+      <!-- GRANT FREE SUBSCRIPTION FORM -->
+      <form id="grant-sub-form" class="sub-box">
+        <h4>Grant Free Subscription</h4>
+        <div class="preset-row" id="duration-presets">
+          <button type="button" class="preset-btn" data-days="1">1 Day</button>
+          <button type="button" class="preset-btn" data-days="3">3 Days</button>
+          <button type="button" class="preset-btn active" data-days="7">7 Days</button>
+          <button type="button" class="preset-btn" data-days="30">30 Days</button>
+        </div>
+        <div class="grid-2">
+          <label class="field">
+            <span>Custom Duration (Days)</span>
+            <input type="number" id="grant-days" value="7" min="1" max="3650" required />
+          </label>
+          <label class="field">
+            <span>Subscription Plan</span>
+            <select id="grant-plan-select"></select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Reason / Note (Optional)</span>
+          <input type="text" id="grant-reason" placeholder="Free gift / Telegram giveaway" />
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Confirm & Send Free Subscription</button>
+      </form>
+
+      <div class="stack-sm">
+        <h4>Subscription History</h4>
+        <div id="modal-entitlements-list" class="stack-sm"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CHANGE PASSWORD -->
+  <div id="password-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Change Admin Password</h3>
+        <button class="btn btn-ghost btn-sm" id="close-password-modal">✕</button>
+      </div>
+      <form id="change-password-form" class="stack">
+        <label class="field">
+          <span>Current Password</span>
+          <input type="password" id="cur-pass" required />
+        </label>
+        <label class="field">
+          <span>New Password (min 8 chars)</span>
+          <input type="password" id="new-pass" minlength="8" required />
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="./app.js"></script>
 </body>
 </html>

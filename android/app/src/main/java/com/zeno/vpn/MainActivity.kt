@@ -92,6 +92,15 @@ class MainActivity : ComponentActivity() {
                     isTestingLatency = state.isTestingLatency,
                     errorMessage = state.errorMessage,
                     importFeedback = state.importFeedback,
+                    backendBaseUrl = state.backendBaseUrl,
+                    remoteSession = state.remoteSession,
+                    remoteSubscription = state.remoteSubscription,
+                    remoteHistory = state.remoteHistory,
+                    remoteNotifications = state.remoteNotifications,
+                    unreadNotificationCount = state.unreadNotificationCount,
+                    remoteServerCount = state.remoteServerCount,
+                    isSyncingAccount = state.isSyncingAccount,
+                    accountFeedback = state.accountFeedback,
                     onToggleConnect = ::handleToggleConnect,
                     onDismissError = { viewModel.setError(null) },
                     onSelectServer = viewModel::selectServer,
@@ -103,7 +112,15 @@ class MainActivity : ComponentActivity() {
                     onDeleteSubscription = viewModel::deleteSubscription,
                     onImportRawText = viewModel::importRawText,
                     onImportFileUri = viewModel::importFileUri,
-                    onUpdateSettings = viewModel::updateSettings
+                    onUpdateSettings = viewModel::updateSettings,
+                    onDismissAccountFeedback = { viewModel.setAccountFeedback(null) },
+                    onUpdateBackendUrl = viewModel::updateBackendBaseUrl,
+                    onRegisterAccount = viewModel::registerRemoteAccount,
+                    onRecoverAccount = viewModel::recoverRemoteAccount,
+                    onSyncRemoteAccount = { viewModel.syncRemoteAccount(silent = false) },
+                    onMarkNotificationRead = viewModel::markRemoteNotificationRead,
+                    onMarkAllNotificationsRead = viewModel::markAllRemoteNotificationsRead,
+                    onSignOutRemoteAccount = viewModel::signOutRemoteAccount
                 )
             }
         }
