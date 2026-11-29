@@ -24,16 +24,11 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Inject Native VPN Service & Xray Core
+      - name: Inject Native VPN Service
         run: |
-          mkdir -p android/app/libs android/app/src/main/java/com/zeno/vpn
-          curl -fSLO https://github.com/2dust/AndroidLibXrayLite/releases/latest/download/libv2ray.aar -o android/app/libs/libv2ray.aar || true
-          cp native-android/*.java android/app/src/main/java/com/zeno/vpn/ || true
+          mkdir -p android/app/src/main/java/com/zeno/vpn
+          cp -f native-android/*.java android/app/src/main/java/com/zeno/vpn/
           python3 -c '
-          g = open("android/app/build.gradle").read()
-          g = g.replace("dependencies {", "dependencies {\n    implementation fileTree(dir: \"libs\", include: [\"*.aar\", \"*.jar\"])", 1)
-          open("android/app/build.gradle", "w").write(g)
-
           m = open("android/app/src/main/AndroidManifest.xml").read()
           perm = "    <uses-permission android:name=\"android.permission.CAMERA\" />\n"
           srv = "        <service android:name=\".ZenoVpnService\" android:permission=\"android.permission.BIND_VPN_SERVICE\" android:exported=\"false\"><intent-filter><action android:name=\"android.net.VpnService\"/></intent-filter></service>\n    </application>"
