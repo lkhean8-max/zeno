@@ -3,155 +3,48 @@ name: ZENO VPN CI & APK Build
 on:
   push:
     branches: [ main ]
-  workflow_dispatch:
+  pull_request:
+    branches: [ main ]
 
 jobs:
   verify-and-build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "24"
 
       - name: Install & Syntax-Check Backend
         working-directory: backend
         run: |
           npm install
-          node --check src/server.js
-          node --check src/config/db.js
-          node --check src/routes/auth.js
-          node --check src/routes/subscription.js
-          node --check src/routes/admin.js
+          node --check src/db.js src/auth.js src/server.js
 
-      - name: Syntax-Check Client & Admin JS
-        run: |
-          node --check client/js/app.js
-          node --check admin/js/admin.js
+      - name: Syntax-Check Admin Panel JS
+        run: node --check admin-panel/app.js
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Build ZENO VPN Android APK
+        working-directory: android
         run: |
-          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
-          ANDROID_JAR=$(ls -d $ANDROID_HOME/platforms/android-* | sort -V | tail -n 1)/android.jar
-
-          mkdir -p apk-build/{src/com/zenovpn/app,res/values,assets/www,obj,dex}
-          cp -r client/* apk-build/assets/www/
-
-          cat << 'MANIFEST' > apk-build/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-              package="com.zenovpn.app"
-              android:versionCode="1"
-              android:versionName="1.0.0">
-              <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <application
-                  android:label="@string/app_name"
-                  android:usesCleartextTraffic="true"
-                  android:hardwareAccelerated="true"
-                  android:theme="@android:style/Theme.NoTitleBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:configChanges="orientation|screenSize|keyboardHidden">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          MANIFEST
-
-          cat << 'STRINGS' > apk-build/res/values/strings.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <string name="app_name">ZENO VPN</string>
-          </resources>
-          STRINGS
-
-          cat << 'JAVA' > apk-build/src/com/zenovpn/app/MainActivity.java
-          package com.zenovpn.app;
-
-          import android.app.Activity;
-          import android.graphics.Color;
-          import android.os.Bundle;
-          import android.view.Window;
-          import android.view.WindowManager;
-          import android.webkit.JavascriptInterface;
-          import android.webkit.WebChromeClient;
-          import android.webkit.WebSettings;
-          import android.webkit.WebView;
-          import android.webkit.WebViewClient;
-          import android.widget.Toast;
-
-          public class MainActivity extends Activity {
-              private WebView webView;
-
-              public class ZenoBridge {
-                  @JavascriptInterface
-                  public void startVpn(String nodeUri, String routingMode) {
-                      runOnUiThread(() ->
-                          Toast.makeText(MainActivity.this,
-                              "ZENO Control Plane Ready (" + routingMode + " mode)",
-                              Toast.LENGTH_SHORT).show()
-                      );
-                  }
-
-                  @JavascriptInterface
-                  public void stopVpn() {
-                      runOnUiThread(() ->
-                          Toast.makeText(MainActivity.this, "ZENO Session Stopped", Toast.LENGTH_SHORT).show()
-                      );
-                  }
-              }
-
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  Window window = getWindow();
-                  window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-                  window.setStatusBarColor(Color.parseColor("#070a12"));
-                  window.setNavigationBarColor(Color.parseColor("#070a12"));
-
-                  webView = new WebView(this);
-                  webView.setBackgroundColor(Color.parseColor("#070a12"));
-                  WebSettings settings = webView.getSettings();
-                  settings.setJavaScriptEnabled(true);
-                  settings.setDomStorageEnabled(true);
-                  settings.setAllowFileAccess(true);
-                  settings.setAllowUniversalAccessFromFileURLs(true);
-
-                  webView.addJavascriptInterface(new ZenoBridge(), "ZenoAndroidBridge");
-                  webView.setWebViewClient(new WebViewClient());
-                  webView.setWebChromeClient(new WebChromeClient());
-                  setContentView(webView);
-                  webView.loadUrl("file:///android_asset/www/index.html");
-              }
-          }
-          JAVA
-
-          cd apk-build
-          "$BUILD_TOOLS/aapt2" compile --dir res -o res.zip
-          "$BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A assets --java src -o base.apk res.zip
-          javac -source 17 -target 17 -cp "$ANDROID_JAR" -d obj src/com/zenovpn/app/R.java src/com/zenovpn/app/MainActivity.java
-          "$BUILD_TOOLS/d8" --lib "$ANDROID_JAR" --output dex obj/com/zenovpn/app/*.class
-          cd dex && zip -uj ../base.apk classes.dex && cd ..
-          keytool -genkeypair -v -keystore ci.jks -alias zeno -keyalg RSA -keysize 2048 -validity 10000 -storepass zeno12345 -keypass zeno12345 -dname "CN=ZENO,O=ZenoVPN"
-          "$BUILD_TOOLS/apksigner" sign --ks ci.jks --ks-key-alias zeno --ks-pass pass:zeno12345 --key-pass pass:zeno12345 --out ../ZENO-VPN-ci.apk base.apk
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ZENO-VPN-apk
-          path: ZENO-VPN-ci.apk
+          name: ZENO-VPN-v1.0.0-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
