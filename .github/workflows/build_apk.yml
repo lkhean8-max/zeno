@@ -1,4 +1,4 @@
-name: Build ZENO VPN HTML APK
+name: Build ZENO VPN Full Native APK
 
 on:
   push:
@@ -17,18 +17,34 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '17'
-      - name: Install Capacitor & Create Android Project
+
+      - name: Setup Capacitor & Android Project
         run: |
           npm install
           npx cap add android
           npx cap sync android
-      - name: Build Debug APK
+
+      - name: Inject Native VPN Service & Xray Core
+        run: |
+          mkdir -p android/app/libs
+          curl -L -o android/app/libs/libv2ray.aar https://github.com/2dust/AndroidLibXrayLite/releases/latest/download/libv2ray.aar
+          cp native-android/*.java android/app/src/main/java/com/zeno/vpn/
+          
+          # Add libs dependency to build.gradle
+          sed -i 's/dependencies {/dependencies {\n    implementation fileTree(dir: "libs", include: ["*.aar", "*.jar"])/g' android/app/build.gradle
+          
+          # Add VPN Service permission to AndroidManifest.xml
+          sed -i 's|</application>|    <uses-permission android:name="android.permission.CAMERA" />
+    <service android:name=".ZenoVpnService" android:permission="android.permission.BIND_VPN_SERVICE" android:exported="false"><intent-filter><action android:name="android.net.VpnService"/></intent-filter></service>\n    </application>|g' android/app/src/main/AndroidManifest.xml
+
+      - name: Build Full APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-      - name: Upload APK
+
+      - name: Upload ZENO VPN APK
         uses: actions/upload-artifact@v4
         with:
-          name: ZENO-VPN-HTML-APK
+          name: ZENO-VPN-FULL-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
