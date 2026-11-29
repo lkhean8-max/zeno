@@ -1,23 +1,22 @@
-# Environment & Secrets
-.env
-backend/.env
-*.pem
-*.key
-
-# Dependencies
-node_modules/
-backend/node_modules/
-
-# Database & Logs
-backend/data/*.sqlite
-backend/data/*.db
-*.log
-npm-debug.log*
-
-# Android / Build Artifacts
-*.apk
-*.aab
+# Gradle & Android build outputs
 .gradle/
 build/
+**/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Local environment & secrets
+local.properties
+*.jks
+*.keystore
+.env
+*.sqlite
+*.db
+
+# IDE / OS files
+.idea/
+*.iml
 .DS_Store
-*.idsig
+node_modules/
