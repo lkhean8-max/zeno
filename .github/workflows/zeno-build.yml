@@ -38,6 +38,7 @@ jobs:
         working-directory: android
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          sed -i "/aapt2FromMavenOverride/d" gradle.properties
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           gradle assembleDebug --no-daemon
 
