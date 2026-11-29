@@ -1,10 +1,7 @@
 name: Build ZENO VPN Full Native APK
-
 on:
   push:
     branches: [ main ]
-  workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,32 +14,21 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '17'
-
-      - name: Setup Capacitor & Android Project
+      - name: Setup Capacitor
         run: |
           npm install
           npx cap add android
           npx cap sync android
-
-      - name: Inject Native VPN Service
+      - name: Inject Xray and Build APK
         run: |
-          mkdir -p android/app/src/main/java/com/zeno/vpn
+          mkdir -p android/app/libs android/app/src/main/java/com/zeno/vpn
+          curl -fSLO https://github.com/2dust/AndroidLibXrayLite/releases/download/v1.8.24/libv2ray.aar -o android/app/libs/libv2ray.aar
           cp -f native-android/*.java android/app/src/main/java/com/zeno/vpn/
-          python3 -c '
-          m = open("android/app/src/main/AndroidManifest.xml").read()
-          perm = "    <uses-permission android:name=\"android.permission.CAMERA\" />\n"
-          srv = "        <service android:name=\".ZenoVpnService\" android:permission=\"android.permission.BIND_VPN_SERVICE\" android:exported=\"false\"><intent-filter><action android:name=\"android.net.VpnService\"/></intent-filter></service>\n    </application>"
-          m = m.replace("<application", perm + "    <application", 1).replace("</application>", srv, 1)
-          open("android/app/src/main/AndroidManifest.xml", "w").write(m)
-          '
-
-      - name: Build Full APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Upload ZENO VPN APK
+          sed -i 's/dependencies {/dependencies {\n    implementation fileTree(dir: "libs", include: ["*.aar"])/g' android/app/build.gradle
+          sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><application|g' android/app/src/main/AndroidManifest.xml
+          sed -i 's|</application>|<service android:name=".ZenoVpnService" android:permission="android.permission.BIND_VPN_SERVICE" android:exported="false"><intent-filter><action android:name="android.net.VpnService"/></intent-filter></service></application>|g' android/app/src/main/AndroidManifest.xml
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ZENO-VPN-FULL-APK

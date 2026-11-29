@@ -8,77 +8,96 @@
         body { background: #070B19; color: #fff; font-family: sans-serif; padding: 20px; }
         .card { background: #111936; padding: 20px; border-radius: 15px; border: 1px solid #00A3FF; max-width: 480px; margin: auto; }
         h2 { color: #00A3FF; text-align: center; }
-        label { font-size: 14px; color: #aaa; }
-        input, select, textarea, button { width: 100%; padding: 12px; margin: 8px 0 16px; border-radius: 8px; border: 1px solid #2c3e66; background: #090e21; color: #fff; box-sizing: border-box; }
-        button { background: linear-gradient(90deg, #0072ff, #8E2DE2); border: none; font-weight: bold; font-size: 16px; cursor: pointer; }
+        label { font-size: 13px; color: #94a3b8; }
+        input, select, textarea, button { width: 100%; padding: 12px; margin: 6px 0 14px; border-radius: 10px; border: 1px solid #2c3e66; background: #090e21; color: #fff; box-sizing: border-box; }
+        button { background: linear-gradient(90deg, #0072ff, #8E2DE2); border: none; font-weight: bold; font-size: 15px; cursor: pointer; }
+        .warn { background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; padding: 10px; border-radius: 8px; font-size: 12px; color: #fcd34d; margin-bottom: 12px; }
     </style>
 </head>
 <body>
     <div class="card">
         <h2>ZENO VPN - Admin Panel</h2>
+        <div id="protoWarn" class="warn" style="display:none;">
+            ⚠️ អ្នកកំពុងបើកតាម File Manager (content://) ដែល Chrome បិទអ៊ីនធឺណិត។ សូមបើកតាមតំណភ្ជាប់៖ <b>https://lkhean8-max.github.io/zeno/admin.html</b>
+        </div>
         <label>GitHub Personal Access Token:</label>
-        <input type="password" id="token" placeholder="បញ្ចូល Token របស់អ្នក">
-        
-        <label>ឈ្មោះ Server (ឧ. Cambodia #1):</label>
+        <input type="password" id="token" placeholder="ghp_...">
+        <label>ឈ្មោះ Server (ឧ. Kh):</label>
         <input type="text" id="name" placeholder="Cambodia #1">
-        
         <label>ទីតាំង (Location):</label>
-        <input type="text" id="location" placeholder="Cambodia - Phnom Penh">
-        
-        <label>ប្រភេទ Protocol:</label>
+        <input type="text" id="location" placeholder="Phnom Penh">
+        <label>Protocol:</label>
         <select id="protocol">
-            <option value="Vmess">Vmess</option>
             <option value="Vless">Vless</option>
+            <option value="Vmess">Vmess</option>
             <option value="Trojan">Trojan</option>
             <option value="Shadowsocks">Shadowsocks</option>
         </select>
-        
-        <label>Config URL (vmess://, vless://, trojan://):</label>
-        <textarea id="configUrl" rows="3" placeholder="បិទភ្ជាប់ Link Server នៅទីនេះ..."></textarea>
-        
+        <label>Config URL (vless://, vmess://, trojan://):</label>
+        <textarea id="configUrl" rows="4" placeholder="បិទភ្ជាប់ Link VLESS នៅទីនេះ..."></textarea>
         <button onclick="pushServer()">បញ្ជូន Server ទៅកាន់ User (Import)</button>
-        <p id="status" style="text-align:center; color:#00ff88;"></p>
+        <p id="status" style="text-align:center; font-weight:bold;"></p>
     </div>
 
     <script>
+        if (window.location.protocol === 'content:' || window.location.protocol === 'file:') {
+            document.getElementById('protoWarn').style.display = 'block';
+        }
+        function utf8ToBase64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let bin = '';
+            bytes.forEach(b => bin += String.fromCharCode(b));
+            return btoa(bin);
+        }
+        function base64ToUtf8(b64) {
+            const bin = atob(b64.replace(/\s/g, ''));
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new TextDecoder().decode(bytes);
+        }
         async function pushServer() {
-            const token = document.getElementById('token').value;
+            const token = document.getElementById('token').value.trim();
             const status = document.getElementById('status');
-            if(!token) { alert("សូមបញ្ចូល Token!"); return; }
-            status.innerText = "កំពុងភ្ជាប់ទៅ GitHub...";
+            if (!token) return alert("សូមបញ្ចូល Token!");
+            status.style.color = "#00f2fe";
+            status.innerText = "⏳ កំពុងបញ្ជូនទៅ GitHub...";
 
             try {
-                const url = "https://api.github.com/repos/lkhean8-max/zeno/contents/sub.json";
-                const res = await fetch(url, { headers: { Authorization: `token ${token}` } });
+                const api = "https://api.github.com/repos/lkhean8-max/zeno/contents/sub.json";
+                const res = await fetch(api + "?t=" + Date.now(), {
+                    headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github.v3+json" }
+                });
+                if (!res.ok) throw new Error("GitHub API Error (" + res.status + ") - សូមពិនិត្យ Token");
                 const fileData = await res.json();
-                const currentJson = JSON.parse(decodeURIComponent(escape(atob(fileData.content))));
+                const currentJson = JSON.parse(base64ToUtf8(fileData.content));
 
                 currentJson.servers.push({
                     id: "srv-" + Date.now(),
-                    name: document.getElementById('name').value,
-                    location: document.getElementById('location').value,
+                    name: document.getElementById('name').value || "VLESS Server",
+                    location: document.getElementById('location').value || "Cloud",
                     protocol: document.getElementById('protocol').value,
-                    config_url: document.getElementById('configUrl').value,
-                    ping: 30
+                    config_url: document.getElementById('configUrl').value.trim(),
+                    ping: 28
                 });
 
-                const updateRes = await fetch(url, {
+                const putRes = await fetch(api, {
                     method: "PUT",
-                    headers: { Authorization: `token ${token}`, "Content-Type": "application/json" },
+                    headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
                     body: JSON.stringify({
-                        message: "Add new VPN server",
-                        content: btoa(unescape(encodeURIComponent(JSON.stringify(currentJson, null, 2)))),
+                        message: "Import VLESS server via Admin Panel",
+                        content: utf8ToBase64(JSON.stringify(currentJson, null, 2)),
                         sha: fileData.sha
                     })
                 });
-
-                if (updateRes.ok) {
-                    status.innerText = "✅ ជោគជ័យ! Server ថ្មីត្រូវបានបញ្ជូនទៅ App ហើយ។";
+                if (putRes.ok) {
+                    status.style.color = "#00ff88";
+                    status.innerText = "✅ ជោគជ័យ! Server ត្រូវបានបញ្ជូនទៅ User ហើយ។";
                 } else {
-                    status.innerText = "❌ បរាជ័យ! សូមពិនិត្យ Token ឬអ៊ីនធឺណិត។";
+                    throw new Error("Save Failed (" + putRes.status + ")");
                 }
             } catch (e) {
-                status.innerText = "❌ មានបញ្ហាបច្ចេកទេស៖ " + e.message;
+                status.style.color = "#ff3b5c";
+                status.innerText = "❌ " + e.message;
             }
         }
     </script>
