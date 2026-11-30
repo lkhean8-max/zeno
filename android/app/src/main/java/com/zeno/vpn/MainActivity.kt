@@ -18,7 +18,7 @@ import androidx.core.content.ContextCompat
 import com.zeno.vpn.data.model.ConnectionStatus
 import com.zeno.vpn.ui.ZenoViewModel
 import com.zeno.vpn.ui.navigation.ZenoMainApp
-import com.zeno.vpn.ui.theme.ZenoVPNTheme
+import com.zeno.vpn.ui.theme.ZenoVpnTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            ZenoVPNTheme {
+            ZenoVpnTheme {
                 val state by viewModel.uiState.collectAsState()
 
                 val vpnPermissionLauncher = rememberLauncherForActivityResult(

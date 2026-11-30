@@ -8,7 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.zeno.vpn.data.local.ZenoStorage
 import com.zeno.vpn.data.model.*
-import com.zeno.vpn.data.remote.SubscriptionRepository
+import com.zeno.vpn.data.repository.SubscriptionRepository
 import com.zeno.vpn.util.ConfigParser
 import com.zeno.vpn.util.LatencyTester
 import com.zeno.vpn.vpn.VpnRuntimeState
