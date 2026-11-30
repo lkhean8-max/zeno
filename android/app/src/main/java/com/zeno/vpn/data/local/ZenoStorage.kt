@@ -7,10 +7,6 @@ import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.zeno.vpn.data.model.AppSettings
-import com.zeno.vpn.data.model.RemoteAccountSession
-import com.zeno.vpn.data.model.RemoteEntitlementHistoryItem
-import com.zeno.vpn.data.model.RemoteNotificationItem
-import com.zeno.vpn.data.model.RemoteSubscriptionStatus
 import com.zeno.vpn.data.model.ServerProfile
 import com.zeno.vpn.data.model.SubscriptionItem
 
@@ -87,62 +83,40 @@ class ZenoStorage(context: Context) {
         prefs.edit().putString(KEY_BACKEND_URL, cleaned).apply()
     }
 
-    fun getRemoteSession(): RemoteAccountSession? {
-        val json = prefs.getString(KEY_REMOTE_SESSION, null) ?: return null
         return try {
-            gson.fromJson(json, RemoteAccountSession::class.java)
         } catch (_: Exception) {
             null
         }
     }
 
-    fun saveRemoteSession(session: RemoteAccountSession?) {
         if (session == null) {
-            prefs.edit().remove(KEY_REMOTE_SESSION).apply()
         } else {
-            prefs.edit().putString(KEY_REMOTE_SESSION, gson.toJson(session)).apply()
         }
     }
 
-    fun getRemoteSubscription(): RemoteSubscriptionStatus {
-        val json = prefs.getString(KEY_REMOTE_SUB, null) ?: return RemoteSubscriptionStatus()
         return try {
-            gson.fromJson(json, RemoteSubscriptionStatus::class.java) ?: RemoteSubscriptionStatus()
         } catch (_: Exception) {
-            RemoteSubscriptionStatus()
         }
     }
 
-    fun saveRemoteSubscription(sub: RemoteSubscriptionStatus) {
-        prefs.edit().putString(KEY_REMOTE_SUB, gson.toJson(sub)).apply()
     }
 
-    fun getRemoteHistory(): List<RemoteEntitlementHistoryItem> {
-        val json = prefs.getString(KEY_REMOTE_HISTORY, null) ?: return emptyList()
         return try {
-            val type = object : TypeToken<List<RemoteEntitlementHistoryItem>>() {}.type
             gson.fromJson(json, type) ?: emptyList()
         } catch (_: Exception) {
             emptyList()
         }
     }
 
-    fun saveRemoteHistory(items: List<RemoteEntitlementHistoryItem>) {
-        prefs.edit().putString(KEY_REMOTE_HISTORY, gson.toJson(items)).apply()
     }
 
-    fun getRemoteNotifications(): List<RemoteNotificationItem> {
-        val json = prefs.getString(KEY_REMOTE_NOTIFS, null) ?: return emptyList()
         return try {
-            val type = object : TypeToken<List<RemoteNotificationItem>>() {}.type
             gson.fromJson(json, type) ?: emptyList()
         } catch (_: Exception) {
             emptyList()
         }
     }
 
-    fun saveRemoteNotifications(items: List<RemoteNotificationItem>) {
-        prefs.edit().putString(KEY_REMOTE_NOTIFS, gson.toJson(items)).apply()
     }
 
     companion object {
@@ -154,9 +128,5 @@ class ZenoStorage(context: Context) {
         private const val KEY_SUBSCRIPTIONS = "subscriptions_json"
         private const val KEY_SETTINGS = "app_settings_json"
         private const val KEY_BACKEND_URL = "backend_base_url"
-        private const val KEY_REMOTE_SESSION = "remote_account_session_json"
-        private const val KEY_REMOTE_SUB = "remote_subscription_status_json"
-        private const val KEY_REMOTE_HISTORY = "remote_subscription_history_json"
-        private const val KEY_REMOTE_NOTIFS = "remote_notifications_json"
     }
 }
