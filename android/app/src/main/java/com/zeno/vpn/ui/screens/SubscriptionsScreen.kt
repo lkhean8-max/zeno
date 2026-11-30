@@ -169,12 +169,21 @@ fun SubscriptionsScreen(
                                 )
                             }
                         }
-                        IconButton(onClick = { onToggleSubscriptionLock(sub.id) }) {
+                        if (sub.isLocked) {
                             Icon(
-                                imageVector = if (sub.isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                                contentDescription = if (sub.isLocked) "Unlock" else "Lock",
-                                tint = if (sub.isLocked) CyberPurple else TextSecondary
+                                imageVector = Icons.Rounded.Lock,
+                                contentDescription = "Locked",
+                                tint = CyberPurple,
+                                modifier = Modifier.padding(horizontal = 10.dp)
                             )
+                        } else {
+                            IconButton(onClick = { onToggleSubscriptionLock(sub.id) }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.LockOpen,
+                                    contentDescription = "Lock Subscription",
+                                    tint = TextSecondary
+                                )
+                            }
                         }
                         if (!sub.isLocked) {
                             IconButton(onClick = { qrExportSub = sub }) {

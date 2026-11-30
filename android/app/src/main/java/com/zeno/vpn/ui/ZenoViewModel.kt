@@ -86,7 +86,7 @@ class ZenoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleServerLock(serverId: String) {
         val updated = _uiState.value.servers.map { srv ->
-            if (srv.id == serverId) srv.copy(isLocked = !srv.isLocked) else srv
+            if (srv.id == serverId && !srv.isLocked) srv.copy(isLocked = true) else srv
         }
         storage.saveServers(updated)
         _uiState.update { it.copy(servers = updated) }
@@ -188,7 +188,8 @@ class ZenoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun importRawText(rawText: String, lockImported: Boolean = false) {
-        val parsed = ConfigParser.parseMulti(rawText).map { it.copy(isLocked = lockImported) }
+        val autoLock = lockImported || rawText.contains("#LOCKED", ignoreCase = true) || rawText.contains("\"isLocked\":true", ignoreCase = true) || rawText.contains("\"isLocked\": true", ignoreCase = true)
+        val parsed = ConfigParser.parseMulti(rawText).map { it.copy(isLocked = autoLock) }
         if (parsed.isEmpty()) {
             _uiState.update {
                 it.copy(importFeedback = "No valid VLESS, VMess, Trojan, Shadowsocks, or WireGuard links found.")
@@ -211,7 +212,8 @@ class ZenoViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update { it.copy(importFeedback = "Selected file is empty or unreadable.") }
                     return@launch
                 }
-                val parsed = ConfigParser.parseMulti(content).map { it.copy(isLocked = lockImported) }
+                val autoLock = lockImported || content.contains("#LOCKED", ignoreCase = true) || content.contains("\"isLocked\":true", ignoreCase = true) || content.contains("\"isLocked\": true", ignoreCase = true)
+                val parsed = ConfigParser.parseMulti(content).map { it.copy(isLocked = autoLock) }
                 if (parsed.isEmpty()) {
                     _uiState.update { it.copy(importFeedback = "No supported configurations found inside file.") }
                 } else {
@@ -243,7 +245,8 @@ class ZenoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleSubscriptionLock(subId: String) {
         val currentSub = _uiState.value.subscriptions.find { it.id == subId } ?: return
-        val nextLocked = !currentSub.isLocked
+        if (currentSub.isLocked) return
+        val nextLocked = true
 
         val updatedSubs = _uiState.value.subscriptions.map {
             if (it.id == subId) it.copy(isLocked = nextLocked) else it

@@ -179,12 +179,21 @@ fun ServersScreen(
                                 }
                             }
 
-                            IconButton(onClick = { onToggleServerLock(srv.id) }) {
+                            if (srv.isLocked) {
                                 Icon(
-                                    imageVector = if (srv.isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                                    contentDescription = if (srv.isLocked) "Unlock" else "Lock",
-                                    tint = if (srv.isLocked) CyberPurple else TextSecondary
+                                    imageVector = Icons.Rounded.Lock,
+                                    contentDescription = "Locked",
+                                    tint = CyberPurple,
+                                    modifier = Modifier.padding(horizontal = 10.dp)
                                 )
+                            } else {
+                                IconButton(onClick = { onToggleServerLock(srv.id) }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.LockOpen,
+                                        contentDescription = "Lock Config",
+                                        tint = TextSecondary
+                                    )
+                                }
                             }
 
                             if (!srv.isLocked) {
