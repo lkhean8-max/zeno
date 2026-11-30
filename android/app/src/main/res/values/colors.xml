@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zeno_charcoal_bg">#121318</color>
+    <color name="zeno_panel_surface">#1E2028</color>
+    <color name="zeno_accent_violet">#7C5CFF</color>
+    <color name="zeno_accent_blue">#3B82F6</color>
+</resources>

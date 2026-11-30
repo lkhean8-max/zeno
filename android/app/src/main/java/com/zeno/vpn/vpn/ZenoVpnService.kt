@@ -167,7 +167,7 @@ class ZenoVpnService : VpnService() {
         }
 
         val settings = storage.getSettings()
-        VpnRuntimeState.setConnecting(server)
+        VpnRuntimeState.setConnecting(server.id)
         postForegroundNotification(server, "Connecting to ${server.name}...")
 
         val nativeDir = applicationInfo.nativeLibraryDir
@@ -260,7 +260,7 @@ class ZenoVpnService : VpnService() {
         }
 
         val startedAt = SystemClock.elapsedRealtime()
-        VpnRuntimeState.setConnected(server)
+        VpnRuntimeState.setConnected(server.id, startedAt)
         postForegroundNotification(server, "Connected • ${server.name}")
         startTelemetryLoop(server, startedAt)
     }

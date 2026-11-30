@@ -61,7 +61,7 @@ class ZenoViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update {
                     it.copy(
                         connectionStatus = snap.status,
-                        selectedServerId = snap.activeServer?.id ?: latestSelected ?: it.selectedServerId,
+                        selectedServerId = snap.activeServerId ?: latestSelected ?: it.selectedServerId,
                         durationSeconds = snap.durationSeconds,
                         trafficStats = snap.trafficStats,
                         errorMessage = snap.lastError ?: it.errorMessage
