@@ -270,7 +270,7 @@ class ZenoViewModel(application: Application) : AndroidViewModel(application) {
                 lastError = result.error
             )
             val updatedSubs = _uiState.value.subscriptions.map { if (it.id == id) updatedSub else it }
-            val lockedServers = result.parsedServers.map { it.copy(isLocked = target.isLocked) }
+            val lockedServers: List<ServerProfile> = result.parsedServers.map { srv: ServerProfile -> srv.copy(isLocked = target.isLocked) }
             val updatedServers = if (lockedServers.isNotEmpty()) {
                 _uiState.value.servers.filterNot { it.subscriptionId == id } + lockedServers
             } else {
@@ -313,8 +313,8 @@ class ZenoViewModel(application: Application) : AndroidViewModel(application) {
                     lastError = result.error
                 )
                 workingSubs = workingSubs.map { if (it.id == sub.id) updatedSub else it }
-                val lockedServers = result.parsedServers.map { it.copy(isLocked = sub.isLocked) }
-                if (lockedServers.isNotEmpty()) {
+                if (result.parsedServers.isNotEmpty()) {
+                    val lockedServers: List<ServerProfile> = result.parsedServers.map { srv: ServerProfile -> srv.copy(isLocked = sub.isLocked) }
                     workingServers = workingServers.filterNot { it.subscriptionId == sub.id } + lockedServers
                 }
             }
