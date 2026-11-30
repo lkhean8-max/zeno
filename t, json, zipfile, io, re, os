@@ -1,0 +1,103 @@
+[1mdiff --git a/android/app/src/main/java/com/zeno/vpn/ui/ZenoViewModel.kt b/android/app/src/main/java/com/zeno/vpn/ui/ZenoViewModel.kt[m
+[1mindex c476cd9..262545f 100644[m
+[1m--- a/android/app/src/main/java/com/zeno/vpn/ui/ZenoViewModel.kt[m
+[1m+++ b/android/app/src/main/java/com/zeno/vpn/ui/ZenoViewModel.kt[m
+[36m@@ -86,7 +86,7 @@[m [mclass ZenoViewModel(application: Application) : AndroidViewModel(application) {[m
+ [m
+     fun toggleServerLock(serverId: String) {[m
+         val updated = _uiState.value.servers.map { srv ->[m
+[31m-            if (srv.id == serverId) srv.copy(isLocked = !srv.isLocked) else srv[m
+[32m+[m[32m            if (srv.id == serverId && !srv.isLocked) srv.copy(isLocked = true) else srv[m
+         }[m
+         storage.saveServers(updated)[m
+         _uiState.update { it.copy(servers = updated) }[m
+[36m@@ -188,7 +188,8 @@[m [mclass ZenoViewModel(application: Application) : AndroidViewModel(application) {[m
+     }[m
+ [m
+     fun importRawText(rawText: String, lockImported: Boolean = false) {[m
+[31m-        val parsed = ConfigParser.parseMulti(rawText).map { it.copy(isLocked = lockImported) }[m
+[32m+[m[32m        val autoLock = lockImported || rawText.contains("#LOCKED", ignoreCase = true) || rawText.contains("\"isLocked\":true", ignoreCase = true) || rawText.contains("\"isLocked\": true", ignoreCase = true)[m
+[32m+[m[32m        val parsed = ConfigParser.parseMulti(rawText).map { it.copy(isLocked = autoLock) }[m
+         if (parsed.isEmpty()) {[m
+             _uiState.update {[m
+                 it.copy(importFeedback = "No valid VLESS, VMess, Trojan, Shadowsocks, or WireGuard links found.")[m
+[36m@@ -211,7 +212,8 @@[m [mclass ZenoViewModel(application: Application) : AndroidViewModel(application) {[m
+                     _uiState.update { it.copy(importFeedback = "Selected file is empty or unreadable.") }[m
+                     return@launch[m
+                 }[m
+[31m-                val parsed = ConfigParser.parseMulti(content).map { it.copy(isLocked = lockImported) }[m
+[32m+[m[32m                val autoLock = lockImported || content.contains("#LOCKED", ignoreCase = true) || content.contains("\"isLocked\":true", ignoreCase = true) || content.contains("\"isLocked\": true", ignoreCase = true)[m
+[32m+[m[32m                val parsed = ConfigParser.parseMulti(content).map { it.copy(isLocked = autoLock) }[m
+                 if (parsed.isEmpty()) {[m
+                     _uiState.update { it.copy(importFeedback = "No supported configurations found inside file.") }[m
+                 } else {[m
+[36m@@ -243,7 +245,8 @@[m [mclass ZenoViewModel(application: Application) : AndroidViewModel(application) {[m
+ [m
+     fun toggleSubscriptionLock(subId: String) {[m
+         val currentSub = _uiState.value.subscriptions.find { it.id == subId } ?: return[m
+[31m-        val nextLocked = !currentSub.isLocked[m
+[32m+[m[32m        if (currentSub.isLocked) return[m
+[32m+[m[32m        val nextLocked = true[m
+ [m
+         val updatedSubs = _uiState.value.subscriptions.map {[m
+             if (it.id == subId) it.copy(isLocked = nextLocked) else it[m
+[1mdiff --git a/android/app/src/main/java/com/zeno/vpn/ui/screens/ServersScreen.kt b/android/app/src/main/java/com/zeno/vpn/ui/screens/ServersScreen.kt[m
+[1mindex b58032e..1245ab0 100644[m
+[1m--- a/android/app/src/main/java/com/zeno/vpn/ui/screens/ServersScreen.kt[m
+[1m+++ b/android/app/src/main/java/com/zeno/vpn/ui/screens/ServersScreen.kt[m
+[36m@@ -179,12 +179,21 @@[m [mfun ServersScreen([m
+                                 }[m
+                             }[m
+ [m
+[31m-                            IconButton(onClick = { onToggleServerLock(srv.id) }) {[m
+[32m+[m[32m                            if (srv.isLocked) {[m
+                                 Icon([m
+[31m-                                    imageVector = if (srv.isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,[m
+[31m-                                    contentDescription = if (srv.isLocked) "Unlock" else "Lock",[m
+[31m-                                    tint = if (srv.isLocked) CyberPurple else TextSecondary[m
+[32m+[m[32m                                    imageVector = Icons.Rounded.Lock,[m
+[32m+[m[32m                                    contentDescription = "Locked",[m
+[32m+[m[32m                                    tint = CyberPurple,[m
+[32m+[m[32m                                    modifier = Modifier.padding(horizontal = 10.dp)[m
+                                 )[m
+[32m+[m[32m                            } else {[m
+[32m+[m[32m                                IconButton(onClick = { onToggleServerLock(srv.id) }) {[m
+[32m+[m[32m                                    Icon([m
+[32m+[m[32m                                        imageVector = Icons.Rounded.LockOpen,[m
+[32m+[m[32m                                        contentDescription = "Lock Config",[m
+[32m+[m[32m                                        tint = TextSecondary[m
+[32m+[m[32m                                    )[m
+[32m+[m[32m                                }[m
+                             }[m
+ [m
+                             if (!srv.isLocked) {[m
+[1mdiff --git a/android/app/src/main/java/com/zeno/vpn/ui/screens/SubscriptionsScreen.kt b/android/app/src/main/java/com/zeno/vpn/ui/screens/SubscriptionsScreen.kt[m
+[1mindex 9bfe649..184101c 100644[m
+[1m--- a/android/app/src/main/java/com/zeno/vpn/ui/screens/SubscriptionsScreen.kt[m
+[1m+++ b/android/app/src/main/java/com/zeno/vpn/ui/screens/SubscriptionsScreen.kt[m
+[36m@@ -169,12 +169,21 @@[m [mfun SubscriptionsScreen([m
+                                 )[m
+                             }[m
+                         }[m
+[31m-                        IconButton(onClick = { onToggleSubscriptionLock(sub.id) }) {[m
+[32m+[m[32m                        if (sub.isLocked) {[m
+                             Icon([m
+[31m-                                imageVector = if (sub.isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,[m
+[31m-                                contentDescription = if (sub.isLocked) "Unlock" else "Lock",[m
+[31m-                                tint = if (sub.isLocked) CyberPurple else TextSecondary[m
+[32m+[m[32m                                imageVector = Icons.Rounded.Lock,[m
+[32m+[m[32m                                contentDescription = "Locked",[m
+[32m+[m[32m                                tint = CyberPurple,[m
+[32m+[m[32m                                modifier = Modifier.padding(horizontal = 10.dp)[m
+                             )[m
+[32m+[m[32m                        } else {[m
+[32m+[m[32m                            IconButton(onClick = { onToggleSubscriptionLock(sub.id) }) {[m
+[32m+[m[32m                                Icon([m
+[32m+[m[32m                                    imageVector = Icons.Rounded.LockOpen,[m
+[32m+[m[32m                                    contentDescription = "Lock Subscription",[m
+[32m+[m[32m                                    tint = TextSecondary[m
+[32m+[m[32m                                )[m
+[32m+[m[32m                            }[m
+                         }[m
+                         if (!sub.isLocked) {[m
+                             IconButton(onClick = { qrExportSub = sub }) {[m

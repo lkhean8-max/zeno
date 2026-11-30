@@ -101,7 +101,7 @@ fun DashboardScreen(
                             tint = NeonCyan
                         )
                     }
-                    ProtocolBadge(protocol = selectedServer.protocol)
+                    selectedServer?.protocol?.let { ProtocolBadge(protocol = it) }
                 }
             }
         )

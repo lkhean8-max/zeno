@@ -9,7 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.zeno.vpn.data.local.ZenoStorage
 import com.zeno.vpn.data.model.*
 import com.zeno.vpn.data.remote.SubscriptionRepository
-import com.zeno.vpn.parser.ConfigParser
+import com.zeno.vpn.util.ConfigParser
 import com.zeno.vpn.util.LatencyTester
 import com.zeno.vpn.vpn.VpnRuntimeState
 import com.zeno.vpn.vpn.ZenoVpnService
@@ -189,7 +189,7 @@ class ZenoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun importRawText(rawText: String, lockImported: Boolean = false) {
         val autoLock = lockImported || rawText.contains("#LOCKED", ignoreCase = true) || rawText.contains("\"isLocked\":true", ignoreCase = true) || rawText.contains("\"isLocked\": true", ignoreCase = true)
-        val parsed = ConfigParser.parseMulti(rawText).map { it.copy(isLocked = autoLock) }
+        val parsed = ConfigParser.parseBatch(rawText).profiles.map { it.copy(isLocked = autoLock) }
         if (parsed.isEmpty()) {
             _uiState.update {
                 it.copy(importFeedback = "No valid VLESS, VMess, Trojan, Shadowsocks, or WireGuard links found.")
@@ -213,7 +213,7 @@ class ZenoViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
                 val autoLock = lockImported || content.contains("#LOCKED", ignoreCase = true) || content.contains("\"isLocked\":true", ignoreCase = true) || content.contains("\"isLocked\": true", ignoreCase = true)
-                val parsed = ConfigParser.parseMulti(content).map { it.copy(isLocked = autoLock) }
+                val parsed = ConfigParser.parseBatch(content).profiles.map { it.copy(isLocked = autoLock) }
                 if (parsed.isEmpty()) {
                     _uiState.update { it.copy(importFeedback = "No supported configurations found inside file.") }
                 } else {
