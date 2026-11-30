@@ -101,7 +101,7 @@ fun DashboardScreen(
                             tint = NeonCyan
                         )
                     }
-                    ProtocolBadge(protocol = selectedServer?.protocol?.displayName ?: "NO NODE")
+                    ProtocolBadge(protocol = selectedServer.protocol)
                 }
             }
         )
