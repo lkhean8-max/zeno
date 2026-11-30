@@ -43,7 +43,7 @@ fun ImportScreen(
 
     if (showQrScanner) {
         QrScannerDialog(
-            onQrScanned = { scanned ->
+            onScanned = { scanned ->
                 showQrScanner = false
                 rawConfigInput = scanned
                 onImportRawText(scanned, lockImported)
