@@ -9,6 +9,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
@@ -17,15 +18,18 @@ import androidx.core.content.ContextCompat
 import com.zeno.vpn.data.model.ConnectionStatus
 import com.zeno.vpn.ui.ZenoViewModel
 import com.zeno.vpn.ui.navigation.ZenoMainApp
-import com.zeno.vpn.ui.theme.ZenoVpnTheme
+import com.zeno.vpn.ui.theme.ZenoVPNTheme
 
 class MainActivity : ComponentActivity() {
+
     private val viewModel: ZenoViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
         setContent {
-            ZenoVpnTheme {
+            ZenoVPNTheme {
                 val state by viewModel.uiState.collectAsState()
 
                 val vpnPermissionLauncher = rememberLauncherForActivityResult(
@@ -34,13 +38,13 @@ class MainActivity : ComponentActivity() {
                     if (result.resultCode == Activity.RESULT_OK) {
                         viewModel.startVpnConnection()
                     } else {
-                        viewModel.setError("VPN permission is required to establish an encrypted tunnel.")
+                        viewModel.setError("VPN permission was denied by user.")
                     }
                 }
 
                 val notificationPermissionLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestPermission()
-                ) { _ ->
+                ) {
                     val prepareIntent = VpnService.prepare(this@MainActivity)
                     if (prepareIntent != null) {
                         vpnPermissionLauncher.launch(prepareIntent)
@@ -54,11 +58,6 @@ class MainActivity : ComponentActivity() {
                         state.connectionStatus == ConnectionStatus.CONNECTING
                     ) {
                         viewModel.stopVpnConnection()
-                        return
-                    }
-
-                    if (state.selectedServer == null) {
-                        viewModel.setError("Select or import a server before connecting.")
                         return
                     }
 
@@ -92,35 +91,20 @@ class MainActivity : ComponentActivity() {
                     isTestingLatency = state.isTestingLatency,
                     errorMessage = state.errorMessage,
                     importFeedback = state.importFeedback,
-                    backendBaseUrl = state.backendBaseUrl,
-                    remoteSession = state.remoteSession,
-                    remoteSubscription = state.remoteSubscription,
-                    remoteHistory = state.remoteHistory,
-                    remoteNotifications = state.remoteNotifications,
-                    unreadNotificationCount = state.unreadNotificationCount,
-                    remoteServerCount = state.remoteServerCount,
-                    isSyncingAccount = state.isSyncingAccount,
-                    accountFeedback = state.accountFeedback,
                     onToggleConnect = ::handleToggleConnect,
                     onDismissError = { viewModel.setError(null) },
                     onSelectServer = viewModel::selectServer,
+                    onToggleServerLock = viewModel::toggleServerLock,
                     onDeleteServer = viewModel::deleteServer,
                     onTestAllLatency = viewModel::testAllServerLatency,
                     onAddSubscription = viewModel::addSubscription,
+                    onToggleSubscriptionLock = viewModel::toggleSubscriptionLock,
                     onRefreshSubscription = viewModel::refreshSubscription,
                     onRefreshAllSubscriptions = viewModel::refreshAllSubscriptions,
                     onDeleteSubscription = viewModel::deleteSubscription,
                     onImportRawText = viewModel::importRawText,
                     onImportFileUri = viewModel::importFileUri,
-                    onUpdateSettings = viewModel::updateSettings,
-                    onDismissAccountFeedback = { viewModel.setAccountFeedback(null) },
-                    onUpdateBackendUrl = viewModel::updateBackendBaseUrl,
-                    onRegisterAccount = viewModel::registerRemoteAccount,
-                    onRecoverAccount = viewModel::recoverRemoteAccount,
-                    onSyncRemoteAccount = { viewModel.syncRemoteAccount(silent = false) },
-                    onMarkNotificationRead = viewModel::markRemoteNotificationRead,
-                    onMarkAllNotificationsRead = viewModel::markAllRemoteNotificationsRead,
-                    onSignOutRemoteAccount = viewModel::signOutRemoteAccount
+                    onUpdateSettings = viewModel::updateSettings
                 )
             }
         }

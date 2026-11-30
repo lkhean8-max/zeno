@@ -9,5 +9,6 @@ data class SubscriptionItem(
     val serverCount: Int = 0,
     val lastUpdatedAt: Long? = null,
     val lastError: String? = null,
-    val autoUpdate: Boolean = true
+    val autoUpdate: Boolean = true,
+    val isLocked: Boolean = false
 )

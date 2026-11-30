@@ -46,7 +46,7 @@ fun DashboardScreen(
     val context = LocalContext.current
     var showQrForServer by remember { mutableStateOf<ServerProfile?>(null) }
 
-    if (showQrForServer != null) {
+    if (showQrForServer != null && !showQrForServer!!.isLocked) {
         val srv = showQrForServer!!
         QrExportDialog(
             title = srv.name,

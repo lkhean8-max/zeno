@@ -1,5 +1,7 @@
 package com.zeno.vpn.ui.screens
 
+import android.content.Intent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -9,11 +11,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zeno.vpn.data.model.ServerProfile
 import com.zeno.vpn.ui.components.GlassCard
-import com.zeno.vpn.ui.components.ProtocolBadge
 import com.zeno.vpn.ui.components.QrExportDialog
 import com.zeno.vpn.ui.components.ScreenHeader
 import com.zeno.vpn.ui.theme.*
@@ -22,22 +24,24 @@ import com.zeno.vpn.ui.theme.*
 fun ServersScreen(
     servers: List<ServerProfile>,
     selectedServerId: String?,
-    isTestingLatency: Boolean = false,
+    isTestingLatency: Boolean,
     onSelectServer: (ServerProfile) -> Unit,
+    onToggleServerLock: (String) -> Unit,
     onDeleteServer: (String) -> Unit,
-    onTestAllLatency: () -> Unit = {},
+    onTestAllLatency: () -> Unit,
     onNavigateToImport: () -> Unit,
     onRefreshSubscriptions: () -> Unit
 ) {
-    var qrTarget by remember { mutableStateOf<ServerProfile?>(null) }
+    val context = LocalContext.current
+    var qrServer by remember { mutableStateOf<ServerProfile?>(null) }
 
-    if (qrTarget != null) {
-        val srv = qrTarget!!
+    if (qrServer != null && !qrServer!!.isLocked) {
+        val srv = qrServer!!
         QrExportDialog(
             title = srv.name,
             subtitle = "${srv.protocol.displayName} • ${srv.address}:${srv.port}",
             payload = srv.rawUri,
-            onDismiss = { qrTarget = null }
+            onDismiss = { qrServer = null }
         )
     }
 
@@ -124,71 +128,82 @@ fun ServersScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
-                items(servers, key = { it.id }) { server ->
-                    val isSelected = server.id == selectedServerId
+                items(servers, key = { it.id }) { srv ->
+                    val isSelected = srv.id == selectedServerId
                     GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        highlighted = isSelected,
-                        onClick = { onSelectServer(server) }
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelectServer(srv) },
+                        highlighted = isSelected
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = if (isSelected) Icons.Rounded.RadioButtonChecked else Icons.Rounded.RadioButtonUnchecked,
-                                contentDescription = "Select",
-                                tint = if (isSelected) NeonCyan else TextMuted
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        text = server.name,
+                                        text = srv.name,
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = TextPrimary,
+                                        color = if (isSelected) NeonCyan else TextPrimary,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
+                                        overflow = TextOverflow.Ellipsis
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    ProtocolBadge(protocol = server.protocol.displayName)
+                                    if (srv.isLocked) {
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Icon(
+                                            imageVector = Icons.Rounded.Lock,
+                                            contentDescription = "Locked",
+                                            tint = CyberPurple,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
                                 }
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(3.dp))
                                 Text(
-                                    text = "${server.address}:${server.port} • ${server.network}/${server.security}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = TextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    text = if (srv.isLocked) {
+                                        "${srv.protocol.displayName} • Locked Config"
+                                    } else {
+                                        "${srv.protocol.displayName} • ${srv.address}:${srv.port}"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
                                 )
-                            }
-                            if (server.latencyMs != null) {
-                                val pingColor = when {
-                                    server.latencyMs < 150 -> StatusConnected
-                                    server.latencyMs < 350 -> StatusConnecting
-                                    else -> StatusError
+                                if (srv.latencyMs != null) {
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Text(
+                                        text = if (srv.latencyMs >= 0) "${srv.latencyMs} ms" else "Timeout",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (srv.latencyMs in 1..250) StatusConnected else StatusError
+                                    )
                                 }
-                                Text(
-                                    text = "${server.latencyMs}ms",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = pingColor,
-                                    modifier = Modifier.padding(horizontal = 4.dp)
+                            }
+
+                            IconButton(onClick = { onToggleServerLock(srv.id) }) {
+                                Icon(
+                                    imageVector = if (srv.isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                                    contentDescription = if (srv.isLocked) "Unlock" else "Lock",
+                                    tint = if (srv.isLocked) CyberPurple else TextSecondary
                                 )
                             }
-                            IconButton(onClick = { qrTarget = server }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.QrCode2,
-                                    contentDescription = "Export QR Code",
-                                    tint = NeonCyan
-                                )
+
+                            if (!srv.isLocked) {
+                                IconButton(onClick = { qrServer = srv }) {
+                                    Icon(Icons.Rounded.QrCode2, contentDescription = "QR", tint = CyberPurple)
+                                }
+                                IconButton(onClick = {
+                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, srv.rawUri)
+                                    }
+                                    context.startActivity(Intent.createChooser(sendIntent, "Share Config"))
+                                }) {
+                                    Icon(Icons.Rounded.Share, contentDescription = "Share", tint = NeonCyan)
+                                }
                             }
-                            IconButton(onClick = { onDeleteServer(server.id) }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = "Delete Server",
-                                    tint = StatusError
-                                )
+
+                            IconButton(onClick = { onDeleteServer(srv.id) }) {
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = StatusError)
                             }
                         }
                     }

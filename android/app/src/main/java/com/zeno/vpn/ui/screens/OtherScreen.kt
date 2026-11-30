@@ -28,29 +28,19 @@ private data class OtherMenuItem(
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
-    val accentColor: Color,
-    val badgeCount: Int = 0
+    val accentColor: Color
 )
 
 @Composable
 fun OtherScreen(
-    unreadNotificationCount: Int,
     subscriptionCount: Int,
     onNavigate: (ZenoDestination) -> Unit
 ) {
     val items = listOf(
         OtherMenuItem(
-            destination = ZenoDestination.ACCOUNT,
-            title = "Account",
-            subtitle = "Account ID, recovery key & notifications",
-            icon = Icons.Rounded.AccountCircle,
-            accentColor = NeonCyan,
-            badgeCount = unreadNotificationCount
-        ),
-        OtherMenuItem(
             destination = ZenoDestination.SUBSCRIPTIONS,
             title = "Subs",
-            subtitle = if (subscriptionCount > 0) "$subscriptionCount subscription source(s) saved" else "Manage remote subscription links",
+            subtitle = if (subscriptionCount > 0) "$subscriptionCount subscription source(s) saved" else "Manage & lock remote subscription links",
             icon = Icons.Rounded.CloudSync,
             accentColor = ElectricBlue
         ),
@@ -64,7 +54,7 @@ fun OtherScreen(
         OtherMenuItem(
             destination = ZenoDestination.SETTINGS,
             title = "Settings",
-            subtitle = "DNS, routing, split tunneling & system tweaks",
+            subtitle = "UI, Xray Core, Hev TUN, DNS & Root controls",
             icon = Icons.Rounded.Tune,
             accentColor = NeonCyan
         ),
@@ -85,7 +75,7 @@ fun OtherScreen(
     ) {
         ScreenHeader(
             title = "Other",
-            subtitle = "Account, subscriptions, logs & app tools"
+            subtitle = "Subscriptions, logs, settings & app tools"
         )
 
         items.forEach { item ->
@@ -125,23 +115,12 @@ fun OtherScreen(
                     Spacer(modifier = Modifier.width(14.dp))
 
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = item.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = TextPrimary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            if (item.badgeCount > 0) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Badge(
-                                    containerColor = NeonCyan,
-                                    contentColor = SpaceBlack
-                                ) {
-                                    Text(item.badgeCount.coerceAtMost(99).toString())
-                                }
-                            }
-                        }
+                        Text(
+                            text = item.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = item.subtitle,

@@ -33,5 +33,6 @@ data class ServerProfile(
     val rawUri: String,
     val subscriptionId: String? = null,
     val latencyMs: Int? = null,
+    val isLocked: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()
 )

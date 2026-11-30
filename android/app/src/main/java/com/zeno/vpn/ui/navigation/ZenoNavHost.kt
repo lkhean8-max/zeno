@@ -21,7 +21,6 @@ enum class ZenoDestination(val label: String, val icon: ImageVector) {
     SERVERS("Server", Icons.Rounded.Dns),
     IMPORT("Import", Icons.Rounded.AddBox),
     OTHER("Other", Icons.Rounded.GridView),
-    ACCOUNT("Account", Icons.Rounded.AccountCircle),
     SUBSCRIPTIONS("Subs", Icons.Rounded.CloudSync),
     LOGS("Logs", Icons.Rounded.Terminal),
     SETTINGS("Settings", Icons.Rounded.Tune),
@@ -48,35 +47,20 @@ fun ZenoMainApp(
     isTestingLatency: Boolean,
     errorMessage: String?,
     importFeedback: String?,
-    backendBaseUrl: String,
-    remoteSession: RemoteAccountSession?,
-    remoteSubscription: RemoteSubscriptionStatus,
-    remoteHistory: List<RemoteEntitlementHistoryItem>,
-    remoteNotifications: List<RemoteNotificationItem>,
-    unreadNotificationCount: Int,
-    remoteServerCount: Int,
-    isSyncingAccount: Boolean,
-    accountFeedback: String?,
     onToggleConnect: () -> Unit,
     onDismissError: () -> Unit,
     onSelectServer: (ServerProfile) -> Unit,
+    onToggleServerLock: (String) -> Unit,
     onDeleteServer: (String) -> Unit,
     onTestAllLatency: () -> Unit,
-    onAddSubscription: (String, String) -> Unit,
+    onAddSubscription: (String, String, Boolean) -> Unit,
+    onToggleSubscriptionLock: (String) -> Unit,
     onRefreshSubscription: (String) -> Unit,
     onRefreshAllSubscriptions: () -> Unit,
     onDeleteSubscription: (String) -> Unit,
-    onImportRawText: (String) -> Unit,
-    onImportFileUri: (Uri) -> Unit,
-    onUpdateSettings: (AppSettings) -> Unit,
-    onDismissAccountFeedback: () -> Unit,
-    onUpdateBackendUrl: (String) -> Unit,
-    onRegisterAccount: (String) -> Unit,
-    onRecoverAccount: (String, String) -> Unit,
-    onSyncRemoteAccount: () -> Unit,
-    onMarkNotificationRead: (Long) -> Unit,
-    onMarkAllNotificationsRead: () -> Unit,
-    onSignOutRemoteAccount: () -> Unit
+    onImportRawText: (String, Boolean) -> Unit,
+    onImportFileUri: (Uri, Boolean) -> Unit,
+    onUpdateSettings: (AppSettings) -> Unit
 ) {
     var currentTab by remember { mutableStateOf(ZenoDestination.DASHBOARD) }
     val isOtherSubScreen = currentTab !in BottomNavDestinations
@@ -103,25 +87,10 @@ fun ZenoMainApp(
                             selected = selected,
                             onClick = { currentTab = dest },
                             icon = {
-                                if (dest == ZenoDestination.OTHER && unreadNotificationCount > 0) {
-                                    BadgedBox(
-                                        badge = {
-                                            Badge {
-                                                Text(unreadNotificationCount.coerceAtMost(99).toString())
-                                            }
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = dest.icon,
-                                            contentDescription = dest.label
-                                        )
-                                    }
-                                } else {
-                                    Icon(
-                                        imageVector = dest.icon,
-                                        contentDescription = dest.label
-                                    )
-                                }
+                                Icon(
+                                    imageVector = dest.icon,
+                                    contentDescription = dest.label
+                                )
                             },
                             label = {
                                 Text(
@@ -187,13 +156,11 @@ fun ZenoMainApp(
                                 onSelectServer(it)
                                 currentTab = ZenoDestination.DASHBOARD
                             },
+                            onToggleServerLock = onToggleServerLock,
                             onDeleteServer = onDeleteServer,
                             onTestAllLatency = onTestAllLatency,
                             onNavigateToImport = { currentTab = ZenoDestination.IMPORT },
-                            onRefreshSubscriptions = {
-                                onRefreshAllSubscriptions()
-                                onSyncRemoteAccount()
-                            }
+                            onRefreshSubscriptions = onRefreshAllSubscriptions
                         )
                         ZenoDestination.IMPORT -> ImportScreen(
                             importFeedback = importFeedback,
@@ -201,32 +168,14 @@ fun ZenoMainApp(
                             onImportFileUri = onImportFileUri
                         )
                         ZenoDestination.OTHER -> OtherScreen(
-                            unreadNotificationCount = unreadNotificationCount,
                             subscriptionCount = subscriptions.size,
                             onNavigate = { currentTab = it }
-                        )
-                        ZenoDestination.ACCOUNT -> AccountScreen(
-                            backendBaseUrl = backendBaseUrl,
-                            session = remoteSession,
-                            subscription = remoteSubscription,
-                            history = remoteHistory,
-                            notifications = remoteNotifications,
-                            remoteServerCount = remoteServerCount,
-                            isSyncing = isSyncingAccount,
-                            feedbackMessage = accountFeedback,
-                            onDismissFeedback = onDismissAccountFeedback,
-                            onUpdateBackendUrl = onUpdateBackendUrl,
-                            onRegisterAccount = onRegisterAccount,
-                            onRecoverAccount = onRecoverAccount,
-                            onSyncNow = onSyncRemoteAccount,
-                            onMarkNotificationRead = onMarkNotificationRead,
-                            onMarkAllNotificationsRead = onMarkAllNotificationsRead,
-                            onSignOut = onSignOutRemoteAccount
                         )
                         ZenoDestination.SUBSCRIPTIONS -> SubscriptionsScreen(
                             subscriptions = subscriptions,
                             isRefreshing = isRefreshingSubs,
                             onAddSubscription = onAddSubscription,
+                            onToggleSubscriptionLock = onToggleSubscriptionLock,
                             onRefreshSubscription = onRefreshSubscription,
                             onRefreshAll = onRefreshAllSubscriptions,
                             onDeleteSubscription = onDeleteSubscription
